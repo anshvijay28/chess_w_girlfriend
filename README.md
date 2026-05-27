@@ -10,17 +10,11 @@ A private romantic game hub for Ansh and Anisha — starting with chess that all
 
 ## Local development
 
-### 1. Database migration (one-time)
+### 1. Database migration (one-time, required)
 
-Open the [Supabase SQL Editor](https://supabase.com/dashboard/project/mxbhbgufrvmqyhggaiix/sql/new) and run:
+Open the [Supabase SQL Editor](https://supabase.com/dashboard/project/mxbhbgufrvmqyhggaiix/sql/new), paste the contents of [`scripts/supabase_migration.sql`](scripts/supabase_migration.sql), and click **Run**.
 
-[`scripts/supabase_migration.sql`](scripts/supabase_migration.sql)
-
-Or, if you have the Postgres connection URI:
-
-```bash
-DATABASE_URL='postgresql://...' python scripts/run_migration.py
-```
+Without this step, login will return "Database not ready."
 
 ### 2. Backend
 
