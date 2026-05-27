@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+frontend/.next/
+.next/
+
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Env secrets — never commit
+.env
+.env.local
+.env*.local
+backend/.env
+
+# OS / IDE
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Nested git from create-next-app
+frontend/.git/
