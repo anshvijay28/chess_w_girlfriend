@@ -1,9 +1,8 @@
 "use client";
 
-import { QueryClientProvider } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   PERSIST_CACHE_BUSTER,
   PERSIST_CACHE_KEY,
@@ -18,24 +17,12 @@ export default function QueryProvider({
   children: React.ReactNode;
 }) {
   const [queryClient] = useState(createQueryClient);
-  const [persister, setPersister] = useState<ReturnType<
-    typeof createSyncStoragePersister
-  > | null>(null);
-
-  useEffect(() => {
-    setPersister(
-      createSyncStoragePersister({
-        storage: window.localStorage,
-        key: PERSIST_CACHE_KEY,
-      })
-    );
-  }, []);
-
-  if (!persister) {
-    return (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
-  }
+  const [persister] = useState(() =>
+    createSyncStoragePersister({
+      storage: typeof window !== "undefined" ? window.sessionStorage : undefined,
+      key: PERSIST_CACHE_KEY,
+    })
+  );
 
   return (
     <PersistQueryClientProvider

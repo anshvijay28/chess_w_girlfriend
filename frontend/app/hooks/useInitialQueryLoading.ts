@@ -8,7 +8,7 @@ export function useInitialQueryLoading(
 ): boolean {
   const isRestoring = useIsRestoring();
   if (isRestoring) {
-    return false;
+    return true;
   }
   return isPending && !hasCachedData;
 }

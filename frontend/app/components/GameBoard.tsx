@@ -1,57 +1,209 @@
 "use client";
 
+import { Chess } from "chess.js";
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
-import type { ChessboardOptions, PieceDropHandlerArgs } from "react-chessboard";
+import type {
+  ChessboardOptions,
+  PieceDropHandlerArgs,
+  SquareHandlerArgs,
+} from "react-chessboard";
 import type { ChessGameDetail } from "@/lib/api";
+import { useSettings } from "../hooks/useSettings";
 
 const Chessboard = dynamic(
   () => import("react-chessboard").then((mod) => mod.Chessboard),
   { ssr: false }
 );
 
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+    return `rgba(245, 158, 11, ${alpha})`;
+  }
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 type Props = {
   game: ChessGameDetail;
   onMove: (from: string, to: string, promotion?: string) => Promise<void>;
   disabled?: boolean;
+  overrideFen?: string | null;
+  belowBoard?: React.ReactNode;
 };
 
-export default function GameBoard({ game, onMove, disabled }: Props) {
+export default function GameBoard({
+  game,
+  onMove,
+  disabled,
+  overrideFen,
+  belowBoard,
+}: Props) {
+  const { chessSettings } = useSettings();
   const [pendingPromotion, setPendingPromotion] = useState<{
     from: string;
     to: string;
+    baseFen: string;
   } | null>(null);
+  const [optimisticMove, setOptimisticMove] = useState<{
+    baseFen: string;
+    nextFen: string;
+  } | null>(null);
+  const [highlightsState, setHighlightsState] = useState<{
+    baseFen: string;
+    squares: Record<string, string>;
+  }>({ baseFen: game.fen, squares: {} });
 
   const orientation = game.your_color === "b" ? "black" : "white";
-  const canPlay = !disabled && game.is_your_turn && !game.is_game_over;
+  const isReviewing = Boolean(overrideFen);
+  const baseFen = overrideFen ?? game.fen;
+  const canPlay = !disabled && !isReviewing && game.is_your_turn && !game.is_game_over;
+  const instantAnimations = chessSettings.animationSpeed === "instant";
+
+  const activePromotion =
+    !isReviewing && pendingPromotion && pendingPromotion.baseFen === game.fen
+      ? pendingPromotion
+      : null;
+
+  const displayedFen =
+    !isReviewing && optimisticMove && optimisticMove.baseFen === game.fen
+      ? optimisticMove.nextFen
+      : baseFen;
+
+  const highlightedSquares = useMemo(
+    () => (highlightsState.baseFen === baseFen ? highlightsState.squares : {}),
+    [highlightsState, baseFen]
+  );
+
+  const clearHighlights = useCallback(() => {
+    setHighlightsState({ baseFen, squares: {} });
+  }, [baseFen]);
+
+  const submitMove = useCallback(
+    (from: string, to: string, nextFen: string, promotion?: string) => {
+      setOptimisticMove({ baseFen: game.fen, nextFen });
+      void onMove(from, to, promotion).finally(() => {
+        setOptimisticMove((current) =>
+          current && current.baseFen === game.fen ? null : current
+        );
+      });
+    },
+    [game.fen, onMove]
+  );
 
   const onPieceDrop = useCallback(
     ({ piece, sourceSquare, targetSquare }: PieceDropHandlerArgs) => {
-      if (!canPlay || !targetSquare) return false;
-
-      const isPawn = piece.pieceType.endsWith("P");
-      const promotes =
-        isPawn &&
-        ((game.your_color === "w" && targetSquare[1] === "8") ||
-          (game.your_color === "b" && targetSquare[1] === "1"));
-
-      if (promotes) {
-        setPendingPromotion({ from: sourceSquare, to: targetSquare });
+      if (!canPlay || !targetSquare || sourceSquare === targetSquare) {
         return false;
       }
 
-      void onMove(sourceSquare, targetSquare);
+      const chess = new Chess(game.fen);
+      const isPawn = piece.pieceType.endsWith("P");
+      const isPromotionRank =
+        (game.your_color === "w" && targetSquare[1] === "8") ||
+        (game.your_color === "b" && targetSquare[1] === "1");
+
+      if (isPawn && isPromotionRank) {
+        try {
+          chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+        } catch {
+          return false;
+        }
+        setPendingPromotion({
+          from: sourceSquare,
+          to: targetSquare,
+          baseFen: game.fen,
+        });
+        return false;
+      }
+
+      try {
+        chess.move({ from: sourceSquare, to: targetSquare });
+      } catch {
+        // chess.js v1 does not support Chess960 castling (e.g. King onto own Rook);
+        // let the authoritative python-chess backend validate King moves in Chess960.
+        if (game.is_chess960 && piece.pieceType.endsWith("K")) {
+          clearHighlights();
+          void onMove(sourceSquare, targetSquare);
+          return true;
+        }
+        return false;
+      }
+
+      clearHighlights();
+      submitMove(sourceSquare, targetSquare, chess.fen());
       return true;
     },
-    [canPlay, game.your_color, onMove]
+    [
+      canPlay,
+      clearHighlights,
+      game.fen,
+      game.is_chess960,
+      game.your_color,
+      onMove,
+      submitMove,
+    ]
   );
+
+  const onSquareClick = useCallback(() => {
+    if (Object.keys(highlightedSquares).length > 0) {
+      clearHighlights();
+    }
+  }, [clearHighlights, highlightedSquares]);
+
+  const onSquareRightClick = useCallback(
+    ({ square }: SquareHandlerArgs) => {
+      const highlightColor = hexToRgba(chessSettings.arrowColor, 0.45);
+      setHighlightsState((prev) => {
+        const current = prev.baseFen === baseFen ? { ...prev.squares } : {};
+        if (current[square]) {
+          delete current[square];
+        } else {
+          current[square] = highlightColor;
+        }
+        return { baseFen, squares: current };
+      });
+    },
+    [baseFen, chessSettings.arrowColor]
+  );
+
+  const squareStyles = useMemo(() => {
+    const styles: Record<string, React.CSSProperties> = {};
+    for (const [sq, bg] of Object.entries(highlightedSquares)) {
+      styles[sq] = { backgroundColor: bg };
+    }
+    return styles;
+  }, [highlightedSquares]);
 
   const boardOptions: ChessboardOptions = useMemo(
     () => ({
-      position: game.fen,
+      position: displayedFen,
       boardOrientation: orientation,
       allowDragging: canPlay,
+      showAnimations: !instantAnimations,
+      animationDurationInMs: instantAnimations ? 0 : 300,
+      allowDrawingArrows: true,
+      clearArrowsOnClick: true,
+      clearArrowsOnPositionChange: true,
+      arrowOptions: {
+        color: chessSettings.arrowColor,
+        secondaryColor: chessSettings.secondaryArrowColor,
+        tertiaryColor: chessSettings.tertiaryArrowColor,
+        arrowLengthReducerDenominator: 8,
+        sameTargetArrowLengthReducerDenominator: 3,
+        arrowWidthDenominator: 5,
+        activeArrowWidthMultiplier: 0.9,
+        opacity: 0.72,
+        activeOpacity: 0.55,
+        arrowStartOffset: 0,
+      },
+      squareStyles,
       onPieceDrop,
+      onSquareClick,
+      onSquareRightClick,
       boardStyle: {
         borderRadius: "12px",
         boxShadow: "0 8px 32px rgba(190, 80, 100, 0.15)",
@@ -59,14 +211,31 @@ export default function GameBoard({ game, onMove, disabled }: Props) {
       darkSquareStyle: { backgroundColor: "#c17f89" },
       lightSquareStyle: { backgroundColor: "#f9ebe8" },
     }),
-    [game.fen, orientation, canPlay, onPieceDrop]
+    [
+      canPlay,
+      chessSettings.arrowColor,
+      chessSettings.secondaryArrowColor,
+      chessSettings.tertiaryArrowColor,
+      displayedFen,
+      instantAnimations,
+      onPieceDrop,
+      onSquareClick,
+      onSquareRightClick,
+      orientation,
+      squareStyles,
+    ]
   );
 
   return (
-    <div className="w-full max-w-[min(100vw-2rem,520px)]">
-      <Chessboard options={boardOptions} />
+    <div className="w-full">
+      {/* Dedicated 1:1 wrapper prevents react-chessboard's height:100% from stretching over siblings or offsetting the SVG arrow overlay */}
+      <div className="aspect-square w-full">
+        <Chessboard options={boardOptions} />
+      </div>
 
-      {pendingPromotion && (
+      {belowBoard && <div className="mt-2">{belowBoard}</div>}
+
+      {activePromotion && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <p className="w-full text-center text-sm text-rose-700">Promote to:</p>
           {(["q", "r", "b", "n"] as const).map((piece) => (
@@ -75,7 +244,23 @@ export default function GameBoard({ game, onMove, disabled }: Props) {
               type="button"
               className="rounded-full bg-rose-100 px-4 py-2 text-sm font-medium text-rose-900 hover:bg-rose-200"
               onClick={() => {
-                void onMove(pendingPromotion.from, pendingPromotion.to, piece);
+                const chess = new Chess(game.fen);
+                try {
+                  chess.move({
+                    from: activePromotion.from,
+                    to: activePromotion.to,
+                    promotion: piece,
+                  });
+                  clearHighlights();
+                  submitMove(
+                    activePromotion.from,
+                    activePromotion.to,
+                    chess.fen(),
+                    piece
+                  );
+                } catch {
+                  // board changed before promotion was selected
+                }
                 setPendingPromotion(null);
               }}
             >

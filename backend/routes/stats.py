@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
 
 
 @router.get("", response_model=HeadToHeadStats)
-async def get_stats(_player_slug: str = Depends(get_current_player_slug)):
+def get_stats(_player_slug: str = Depends(get_current_player_slug)):
     try:
         data = stats_service.get_head_to_head()
         return HeadToHeadStats(**data)

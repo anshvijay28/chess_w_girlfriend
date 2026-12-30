@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from routes import auth as auth_routes
 from routes import chess as chess_routes
+from routes import dev_notes as dev_notes_routes
 from routes import stats as stats_routes
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,7 @@ app.add_middleware(
 app.include_router(auth_routes.router)
 app.include_router(chess_routes.router)
 app.include_router(stats_routes.router)
+app.include_router(dev_notes_routes.router)
 
 
 @app.get("/api/health")

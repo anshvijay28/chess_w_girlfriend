@@ -10,6 +10,13 @@ body {
   color: var(--foreground);
 }
 
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
 .font-display {
   font-family: var(--font-fraunces), serif;
 }

@@ -15,7 +15,7 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: "Our Games",
-  description: "A little corner of the internet for Ansh and Anisha",
+  description: "Private multiplayer games for Ansh and Anisha.",
 };
 
 export default function RootLayout({

@@ -1,4 +1,27 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const TAB_SESSION_TOKEN_KEY = "cwg_tab_session_token";
+
+function getTabSessionToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage.getItem(TAB_SESSION_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setTabSessionToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      window.sessionStorage.setItem(TAB_SESSION_TOKEN_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(TAB_SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export type Player = {
   id: string;
@@ -17,8 +40,20 @@ export type ChessMoveRecord = {
   created_at: string;
 };
 
+export type TimeControlPreset = "none" | "10+0" | "5+0" | "3+0" | "3+2" | "10+5";
+export type ColorChoice = "w" | "b" | "auto";
+
+export type CreateGameOptions = {
+  title?: string;
+  color?: ColorChoice;
+  time_control?: TimeControlPreset;
+  starting_fen?: string;
+  is_chess960?: boolean;
+};
+
 export type ChessGameSummary = {
   session_id: string;
+  title?: string | null;
   status: string;
   white_player: Player;
   black_player: Player;
@@ -26,17 +61,30 @@ export type ChessGameSummary = {
   move_count: number;
   winner_id?: string | null;
   result?: string | null;
+  is_chess960?: boolean;
+  has_custom_setup?: boolean;
+  time_control?: string | null;
+  initial_time_ms?: number | null;
+  increment_ms?: number | null;
+  white_time_ms?: number | null;
+  black_time_ms?: number | null;
+  turn_started_at?: string | null;
+  clock_paused?: boolean;
+  clock_paused_by?: Player | null;
   created_at: string;
   updated_at: string;
 };
 
 export type ChessGameDetail = ChessGameSummary & {
+  starting_fen: string;
   fen: string;
   pgn: string;
   moves: ChessMoveRecord[];
   is_game_over: boolean;
   is_your_turn: boolean;
   your_color: string | null;
+  is_creator?: boolean;
+  server_now?: string | null;
 };
 
 export type PlayerStats = {
@@ -63,6 +111,18 @@ export type HeadToHeadStats = {
   anisha: PlayerStats | null;
 };
 
+export type DevNoteCategory = "reminder" | "idea" | "bug" | "note";
+
+export type DevNote = {
+  id: string;
+  content: string;
+  category: DevNoteCategory;
+  author_slug: "ansh" | "anisha";
+  done: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 class ApiError extends Error {
   status: number;
 
@@ -73,16 +133,25 @@ class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const tabToken = getTabSessionToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options?.headers as Record<string, string> | undefined),
+  };
+  if (tabToken && !headers.Authorization) {
+    headers.Authorization = `Bearer ${tabToken}`;
+  }
+
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options?.headers as Record<string, string> | undefined),
-    },
+    headers,
   });
 
   if (!response.ok) {
+    if (response.status === 401 && tabToken) {
+      setTabSessionToken(null);
+    }
     let detail = "Request failed";
     try {
       const body = await response.json();
@@ -100,14 +169,23 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+type LoginResponse = Player & { session_token: string };
+
 export async function login(player: "ansh" | "anisha", password: string): Promise<Player> {
-  return request("/api/auth/login", {
+  const data = await request<LoginResponse>("/api/auth/login", {
     method: "POST",
     body: JSON.stringify({ player, password }),
   });
+  setTabSessionToken(data.session_token);
+  return {
+    id: data.id,
+    slug: data.slug,
+    display_name: data.display_name,
+  };
 }
 
 export async function logout(): Promise<void> {
+  setTabSessionToken(null);
   await request("/api/auth/logout", { method: "POST" });
 }
 
@@ -119,8 +197,33 @@ export async function listChessGames(): Promise<ChessGameSummary[]> {
   return request("/api/chess/games");
 }
 
-export async function createChessGame(): Promise<ChessGameDetail> {
-  return request("/api/chess/games", { method: "POST" });
+export async function createChessGame(
+  options?: CreateGameOptions
+): Promise<ChessGameDetail> {
+  return request("/api/chess/games", {
+    method: "POST",
+    body: JSON.stringify({
+      title: options?.title?.trim() || undefined,
+      color: options?.color ?? "auto",
+      time_control: options?.time_control ?? "none",
+      starting_fen: options?.starting_fen,
+      is_chess960: options?.is_chess960 ?? false,
+    }),
+  });
+}
+
+export async function updateChessGameSetup(
+  sessionId: string,
+  startingFen: string,
+  isChess960: boolean
+): Promise<ChessGameDetail> {
+  return request(`/api/chess/games/${sessionId}/setup`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      starting_fen: startingFen,
+      is_chess960: isChess960,
+    }),
+  });
 }
 
 export async function getChessGame(sessionId: string): Promise<ChessGameDetail> {
@@ -151,8 +254,58 @@ export async function resignChessGame(sessionId: string): Promise<ChessGameDetai
   return request(`/api/chess/games/${sessionId}/resign`, { method: "POST" });
 }
 
+export async function pauseChessClock(sessionId: string): Promise<ChessGameDetail> {
+  return request(`/api/chess/games/${sessionId}/pause`, { method: "POST" });
+}
+
+export async function resumeChessClock(sessionId: string): Promise<ChessGameDetail> {
+  return request(`/api/chess/games/${sessionId}/resume`, { method: "POST" });
+}
+
 export async function getStats(): Promise<HeadToHeadStats> {
   return request("/api/stats");
+}
+
+export async function listDevNotes(): Promise<DevNote[]> {
+  return request("/api/dev-notes");
+}
+
+export async function listSentDevNotes(): Promise<DevNote[]> {
+  return request("/api/dev-notes/sent");
+}
+
+export async function sendDevNoteFromAnisha(
+  content: string,
+  category: DevNoteCategory = "idea"
+): Promise<DevNote> {
+  return request("/api/dev-notes/from-anisha", {
+    method: "POST",
+    body: JSON.stringify({ content, category }),
+  });
+}
+
+export async function createDevNote(
+  content: string,
+  category: DevNoteCategory = "reminder"
+): Promise<DevNote> {
+  return request("/api/dev-notes", {
+    method: "POST",
+    body: JSON.stringify({ content, category }),
+  });
+}
+
+export async function updateDevNote(
+  noteId: string,
+  patch: { content?: string; category?: DevNoteCategory; done?: boolean }
+): Promise<DevNote> {
+  return request(`/api/dev-notes/${noteId}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteDevNote(noteId: string): Promise<void> {
+  await request(`/api/dev-notes/${noteId}`, { method: "DELETE" });
 }
 
 export { ApiError };

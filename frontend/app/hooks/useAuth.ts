@@ -11,7 +11,8 @@ export function useAuth() {
     queryKey: ["auth", "me"],
     queryFn: getMe,
     retry: false,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
   });
 
   const isInitialLoading = useInitialQueryLoading(
@@ -23,6 +24,8 @@ export function useAuth() {
     mutationFn: ({ player, password }: { player: "ansh" | "anisha"; password: string }) =>
       login(player, password),
     onSuccess: (player) => {
+      queryClient.removeQueries({ queryKey: ["chess"] });
+      queryClient.removeQueries({ queryKey: ["stats"] });
       queryClient.setQueryData(["auth", "me"], player);
     },
   });

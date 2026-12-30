@@ -43,7 +43,7 @@ export default function LoginPage() {
         </div>
         <h1 className="font-display text-3xl text-rose-900">Our Games</h1>
         <p className="mt-2 text-sm text-rose-700">
-          Just for us — play chess, keep score, stay close.
+          Sign in to play and track your games.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-4 text-left">
@@ -71,7 +71,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-xl border border-rose-200 bg-white px-4 py-3 text-rose-950 outline-none ring-rose-300 focus:ring-2"
-              placeholder="Our secret"
+              placeholder="Enter password"
               required
             />
           </label>
@@ -81,7 +81,7 @@ export default function LoginPage() {
           )}
 
           <button type="submit" disabled={isLoggingIn} className="btn-primary w-full">
-            {isLoggingIn ? "Signing in..." : "Come on in"}
+            {isLoggingIn ? "Signing in..." : "Sign in"}
           </button>
         </form>
       </div>

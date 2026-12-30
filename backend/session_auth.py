@@ -48,6 +48,14 @@ def read_session_token(token: str) -> str:
 
 
 def get_session_player(request: Request) -> str:
+    # Prefer per-tab Bearer token when present so multiple tabs in the same browser
+    # can test/simulate different players without colliding on the shared cookie jar.
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        token = auth_header[7:].strip()
+        if token:
+            return read_session_token(token)
+
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")

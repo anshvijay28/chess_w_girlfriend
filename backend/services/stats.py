@@ -36,7 +36,7 @@ def get_head_to_head() -> dict[str, Any]:
     }
 
 
-def record_game_result(*, white_id: str, black_id: str, result: str, move_count: int) -> None:
+def record_game_result(*, white_id: str, black_id: str, result: str) -> None:
     if not is_supabase_configured():
         return
     if result == "1-0":
@@ -45,8 +45,6 @@ def record_game_result(*, white_id: str, black_id: str, result: str, move_count:
         _apply_win_loss(black_id, white_id, draw=False)
     else:
         _apply_draw(white_id, black_id)
-    _add_moves(white_id, move_count // 2 + move_count % 2)
-    _add_moves(black_id, move_count // 2)
 
 
 def increment_moves(player_id: str, count: int) -> None:
@@ -159,17 +157,17 @@ def _make_headline(
 ) -> str:
     if ansh_stats["wins"] == anisha_stats["wins"]:
         if ansh_stats["wins"] == 0:
-            return "Your love story on the board is just beginning."
-        return f"It's tied {ansh_stats['wins']}–{anisha_stats['wins']} — perfectly matched, like always."
+            return "No completed games yet."
+        return f"Tied {ansh_stats['wins']}–{anisha_stats['wins']}."
     if ansh_stats["wins"] > anisha_stats["wins"]:
         streak = ansh_stats["current_streak"]
         if streak >= 2:
-            return f"{ansh['display_name']} is on a {streak}-game heater — but {anisha['display_name']} loves a comeback."
+            return f"{ansh['display_name']} leads {ansh_stats['wins']}–{anisha_stats['wins']} ({streak}-game win streak)."
         return f"{ansh['display_name']} leads {ansh_stats['wins']}–{anisha_stats['wins']}."
     streak = anisha_stats["current_streak"]
     if streak >= 2:
-        return f"{anisha['display_name']} is on a {streak}-game heater — {ansh['display_name']}, your move."
-    return f"{anisha['display_name']} leads {anisha_stats['wins']}–{anisha_stats['wins']}."
+        return f"{anisha['display_name']} leads {anisha_stats['wins']}–{ansh_stats['wins']} ({streak}-game win streak)."
+    return f"{anisha['display_name']} leads {anisha_stats['wins']}–{ansh_stats['wins']}."
 
 
 def _empty_headline() -> dict[str, Any]:
