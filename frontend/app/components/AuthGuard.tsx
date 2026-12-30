@@ -17,7 +17,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
       <div
-        className="min-h-[100svh] bg-[var(--bg)]"
+        className="h-full overflow-hidden bg-[var(--bg)]"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="h-14 border-b border-[var(--border)] bg-[var(--surface)]" />

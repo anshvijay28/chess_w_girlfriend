@@ -229,7 +229,11 @@ export default function GameBoard({
   return (
     <div className="w-full">
       {/* Dedicated 1:1 wrapper prevents react-chessboard's height:100% from stretching over siblings or offsetting the SVG arrow overlay */}
-      <div className="aspect-square w-full overflow-hidden rounded-[10px] border border-[var(--border)]">
+      <div
+        className={`aspect-square w-full overflow-hidden rounded-[10px] border border-[var(--border)] ${
+          canPlay ? "touch-none" : ""
+        }`}
+      >
         <Chessboard options={boardOptions} />
       </div>
 

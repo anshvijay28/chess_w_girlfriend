@@ -33,7 +33,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geist.variable} ${geistMono.variable} min-h-[100svh] font-sans antialiased`}
+        className={`${geist.variable} ${geistMono.variable} h-full overflow-hidden font-sans antialiased`}
       >
         <QueryProvider>{children}</QueryProvider>
       </body>

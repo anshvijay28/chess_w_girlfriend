@@ -99,7 +99,9 @@
 
 html,
 body {
-  overflow-x: clip;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {

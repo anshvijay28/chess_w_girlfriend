@@ -134,12 +134,9 @@ export default function AppShell({
   const ActiveIcon = activeNav.icon;
 
   return (
-    <div
-      className="flex min-h-[100svh] flex-col bg-[var(--bg)] text-[var(--fg)]"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-    >
+    <div className="flex h-full flex-col overflow-hidden bg-[var(--bg)] text-[var(--fg)]">
       <header
-        className="relative z-30 shrink-0 border-b border-[var(--border)] bg-[var(--surface)] md:sticky md:top-0"
+        className="relative z-30 shrink-0 border-b border-[var(--border)] bg-[var(--surface)]"
         style={{
           paddingTop: "env(safe-area-inset-top)",
           paddingLeft: "env(safe-area-inset-left)",
@@ -288,13 +285,22 @@ export default function AppShell({
         </div>
       </header>
 
-      <main
-        className={`mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 ${
-          compact ? "py-3" : "py-6 sm:py-8"
-        }`}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+        style={{
+          paddingBottom: "env(safe-area-inset-bottom)",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
+        }}
       >
-        {children}
-      </main>
+        <main
+          className={`mx-auto w-full max-w-6xl px-4 sm:px-6 ${
+            compact ? "py-3" : "py-6 sm:py-8"
+          }`}
+        >
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
