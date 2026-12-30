@@ -123,6 +123,63 @@ export type DevNote = {
   updated_at: string;
 };
 
+export type ReadArticle = {
+  id: string;
+  url: string;
+  title: string;
+  author?: string | null;
+  source_name: string;
+  published_at?: string | null;
+  excerpt?: string | null;
+  image_url?: string | null;
+  read_time_mins?: number | null;
+  matched_topics: string[];
+};
+
+export type DailyReadPlayerResponse = {
+  player: Player;
+  is_read: boolean;
+  read_at?: string | null;
+  rating?: -1 | 0 | 1 | null;
+};
+
+export type DailyReadBackupPick = {
+  article: ReadArticle;
+  why_picked?: string | null;
+  discussion_prompts: string[];
+};
+
+export type DailyReadDetail = {
+  id: string;
+  read_date: string;
+  article: ReadArticle;
+  why_picked?: string | null;
+  discussion_prompts: string[];
+  daily_picks: DailyReadBackupPick[];
+  active_pick_index: number;
+  backup_picks: DailyReadBackupPick[];
+  swapped_count: number;
+  swaps_remaining: number;
+  can_swap: boolean;
+  swap_locked_reason?: string | null;
+  your_response: DailyReadPlayerResponse;
+  partner_response: DailyReadPlayerResponse;
+  both_read: boolean;
+  streak: number;
+  timezone: string;
+};
+
+export type DailyReadArchiveItem = {
+  id: string;
+  read_date: string;
+  article: ReadArticle;
+  why_picked?: string | null;
+  discussion_prompts: string[];
+  your_response: DailyReadPlayerResponse;
+  partner_response: DailyReadPlayerResponse;
+  both_read: boolean;
+};
+
 class ApiError extends Error {
   status: number;
 
@@ -306,6 +363,48 @@ export async function updateDevNote(
 
 export async function deleteDevNote(noteId: string): Promise<void> {
   await request(`/api/dev-notes/${noteId}`, { method: "DELETE" });
+}
+
+export async function getTodayRead(): Promise<DailyReadDetail> {
+  return request("/api/reads/today");
+}
+
+export async function toggleDailyRead(
+  dailyReadId: string,
+  isRead?: boolean
+): Promise<DailyReadDetail> {
+  return request(`/api/reads/${dailyReadId}/read`, {
+    method: "POST",
+    body: JSON.stringify(isRead === undefined ? {} : { is_read: isRead }),
+  });
+}
+
+export async function saveDailyReadRating(
+  dailyReadId: string,
+  rating: -1 | 0 | 1
+): Promise<DailyReadDetail> {
+  return request(`/api/reads/${dailyReadId}/response`, {
+    method: "PUT",
+    body: JSON.stringify({ rating }),
+  });
+}
+
+export async function swapTodayRead(): Promise<DailyReadDetail> {
+  return request("/api/reads/today/swap", { method: "POST" });
+}
+
+export async function selectTodayReadPick(index: number): Promise<DailyReadDetail> {
+  return request("/api/reads/today/pick", {
+    method: "POST",
+    body: JSON.stringify({ index }),
+  });
+}
+
+export async function listReadArchive(
+  limit: number = 30,
+  offset: number = 0
+): Promise<DailyReadArchiveItem[]> {
+  return request(`/api/reads/archive?limit=${limit}&offset=${offset}`);
 }
 
 export { ApiError };

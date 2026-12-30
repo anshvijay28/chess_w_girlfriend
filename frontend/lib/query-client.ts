@@ -5,9 +5,9 @@ export const PERSIST_MAX_AGE_MS = 1000 * 60 * 60 * 24;
 
 export const PERSIST_CACHE_KEY = "chess_w_girlfriend_query_cache";
 
-export const PERSIST_CACHE_BUSTER = "v1";
+export const PERSIST_CACHE_BUSTER = "v3";
 
-export const PERSISTED_QUERY_ROOTS = new Set(["auth", "chess", "stats"]);
+export const PERSISTED_QUERY_ROOTS = new Set(["auth", "chess", "stats", "reads"]);
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({

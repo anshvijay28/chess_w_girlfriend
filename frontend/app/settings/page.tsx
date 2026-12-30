@@ -1,6 +1,14 @@
 "use client";
 
-import { RotateCcw, Sparkles, Zap } from "lucide-react";
+import {
+  Crown,
+  Monitor,
+  Moon,
+  RotateCcw,
+  Sparkles,
+  Sun,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
 import AppShell from "../components/AppShell";
 import AuthGuard from "../components/AuthGuard";
@@ -9,6 +17,7 @@ import {
   useSettings,
   type AnimationSpeed,
   type ChessSettings,
+  type ThemePreference,
 } from "../hooks/useSettings";
 
 type SettingsTab = "chess" | "general";
@@ -22,24 +31,34 @@ const ANIMATION_OPTIONS: {
   {
     value: "normal",
     title: "Normal",
-    description: "Smooth sliding piece animations (default).",
+    description: "Smooth sliding piece animations (300ms).",
     icon: Sparkles,
   },
   {
     value: "instant",
     title: "Instant",
-    description: "Pieces snap immediately with zero animation delay.",
+    description: "Pieces snap immediately with zero delay.",
     icon: Zap,
   },
 ];
 
+const THEME_OPTIONS: {
+  value: ThemePreference;
+  label: string;
+  icon: typeof Monitor;
+}[] = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+];
+
 const ARROW_COLOR_PRESETS = [
-  { label: "Amber", hex: "#f59e0b" },
-  { label: "Green", hex: "#10b981" },
-  { label: "Red", hex: "#ef4444" },
-  { label: "Blue", hex: "#3b82f6" },
-  { label: "Purple", hex: "#8b5cf6" },
-  { label: "Pink", hex: "#ec4899" },
+  { label: "Amber", hex: "#d97706" },
+  { label: "Emerald", hex: "#059669" },
+  { label: "Crimson", hex: "#e11d48" },
+  { label: "Blue", hex: "#2563eb" },
+  { label: "Violet", hex: "#7c3aed" },
+  { label: "Slate", hex: "#475569" },
 ] as const;
 
 const ARROW_SLOTS: {
@@ -53,23 +72,29 @@ const ARROW_SLOTS: {
   {
     key: "arrowColor",
     label: "Primary arrow",
-    shortcut: "Right-click & drag",
+    shortcut: "Right-click and drag",
   },
   {
     key: "secondaryArrowColor",
     label: "Secondary arrow",
-    shortcut: "Shift + Right-click & drag",
+    shortcut: "Shift + Right-click and drag",
   },
   {
     key: "tertiaryArrowColor",
     label: "Tertiary arrow",
-    shortcut: "Ctrl + Right-click & drag",
+    shortcut: "Ctrl + Right-click and drag",
   },
 ];
 
 export default function SettingsPage() {
   const { player } = useAuth();
-  const { chessSettings, updateChessSettings, resetChessSettings } = useSettings();
+  const {
+    theme,
+    setTheme,
+    chessSettings,
+    updateChessSettings,
+    resetChessSettings,
+  } = useSettings();
   const [activeTab, setActiveTab] = useState<SettingsTab>("chess");
 
   return (
@@ -77,53 +102,70 @@ export default function SettingsPage() {
       <AppShell title="Settings">
         <div className="mx-auto max-w-2xl space-y-6">
           <div>
-            <h1 className="font-display text-3xl text-rose-900">Settings</h1>
-            <p className="mt-1 text-sm text-rose-700">
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">
+              Settings
+            </h1>
+            <p className="mt-1 text-sm text-[var(--fg-muted)]">
               Personal preferences for{" "}
-              <strong>{player?.display_name ?? "your account"}</strong> — changes
-              only affect you.
+              <span className="font-medium text-[var(--fg)]">
+                {player?.display_name ?? "your account"}
+              </span>
+              . Changes only affect your own view.
             </p>
           </div>
 
           <div
             role="tablist"
             aria-label="Settings sections"
-            className="inline-flex rounded-full border border-rose-100 bg-white/80 p-1 text-sm"
+            className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-1 text-sm"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "chess"}
               onClick={() => setActiveTab("chess")}
-              className={`rounded-full px-4 py-1.5 font-medium transition ${
+              className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 font-medium transition-colors"
+              style={
                 activeTab === "chess"
-                  ? "bg-rose-500 text-white shadow-xs"
-                  : "text-rose-700 hover:bg-rose-50"
-              }`}
+                  ? {
+                      background: "var(--surface)",
+                      color: "var(--fg)",
+                      boxShadow: "var(--shadow-sm)",
+                    }
+                  : { color: "var(--fg-muted)" }
+              }
             >
-              ♟️ Chess Settings
+              <Crown className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Chess Settings
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "general"}
               onClick={() => setActiveTab("general")}
-              className={`rounded-full px-4 py-1.5 font-medium transition ${
+              className="rounded-md px-3.5 py-1.5 font-medium transition-colors"
+              style={
                 activeTab === "general"
-                  ? "bg-rose-500 text-white shadow-xs"
-                  : "text-rose-700 hover:bg-rose-50"
-              }`}
+                  ? {
+                      background: "var(--surface)",
+                      color: "var(--fg)",
+                      boxShadow: "var(--shadow-sm)",
+                    }
+                  : { color: "var(--fg-muted)" }
+              }
             >
               General
             </button>
           </div>
 
           {activeTab === "chess" && (
-            <div className="space-y-6">
-              <section className="card-soft">
-                <h2 className="font-display text-lg text-rose-900">Piece animations</h2>
-                <p className="mt-1 text-sm text-rose-600">
-                  Choose whether pieces glide across squares or snap instantly.
+            <div className="space-y-5">
+              <section className="surface-card p-6">
+                <h2 className="text-base font-semibold text-[var(--fg)]">
+                  Piece animations
+                </h2>
+                <p className="mt-1 text-xs text-[var(--fg-muted)]">
+                  Choose whether pieces glide across squares or snap immediately.
                 </p>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -138,24 +180,40 @@ export default function SettingsPage() {
                           updateChessSettings({ animationSpeed: option.value })
                         }
                         aria-pressed={selected}
-                        className={`flex items-start gap-3 rounded-xl border p-4 text-left transition ${
+                        className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors"
+                        style={
                           selected
-                            ? "border-rose-400 bg-rose-50/90 ring-2 ring-rose-200"
-                            : "border-rose-100 bg-white hover:border-rose-200 hover:bg-rose-50/40"
-                        }`}
+                            ? {
+                                borderColor: "var(--accent)",
+                                background: "var(--accent-soft)",
+                              }
+                            : {
+                                borderColor: "var(--border)",
+                                background: "var(--surface)",
+                              }
+                        }
                       >
                         <div
-                          className={`mt-0.5 rounded-full p-2 ${
+                          className="mt-0.5 rounded-lg p-2"
+                          style={
                             selected
-                              ? "bg-rose-500 text-white"
-                              : "bg-rose-100 text-rose-600"
-                          }`}
+                              ? {
+                                  background: "var(--accent)",
+                                  color: "#fcfcfb",
+                                }
+                              : {
+                                  background: "var(--surface-subtle)",
+                                  color: "var(--fg-muted)",
+                                }
+                          }
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-4 w-4" strokeWidth={1.75} />
                         </div>
                         <div>
-                          <p className="font-medium text-rose-900">{option.title}</p>
-                          <p className="mt-1 text-xs text-rose-600">
+                          <p className="text-sm font-semibold text-[var(--fg)]">
+                            {option.title}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
                             {option.description}
                           </p>
                         </div>
@@ -165,67 +223,81 @@ export default function SettingsPage() {
                 </div>
               </section>
 
-              <section className="card-soft">
+              <section className="surface-card p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-lg text-rose-900">Arrow colors</h2>
-                    <p className="mt-1 text-sm text-rose-600">
-                      Right-click &amp; drag between squares to draw arrows; left-click the
-                      board to clear.
+                    <h2 className="text-base font-semibold text-[var(--fg)]">
+                      Arrow colors
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--fg-muted)]">
+                      Right-click and drag between squares to draw arrows.
+                      Left-click the board to clear.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={resetChessSettings}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                    className="btn-secondary px-2.5 py-1.5 text-xs"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Reset defaults
                   </button>
                 </div>
 
-                <div className="mt-4 space-y-4">
+                <div className="mt-4 divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
                   {ARROW_SLOTS.map((slot) => {
                     const currentColor = chessSettings[slot.key];
                     return (
                       <div
                         key={slot.key}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-100 bg-white/70 px-4 py-3"
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
                       >
                         <div>
-                          <p className="text-sm font-medium text-rose-900">
+                          <p className="text-sm font-medium text-[var(--fg)]">
                             {slot.label}
                           </p>
-                          <p className="text-xs text-rose-500">{slot.shortcut}</p>
+                          <p className="text-xs text-[var(--fg-subtle)]">
+                            {slot.shortcut}
+                          </p>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          {ARROW_COLOR_PRESETS.map((preset) => (
-                            <button
-                              key={preset.hex}
-                              type="button"
-                              title={preset.label}
-                              aria-label={`${slot.label}: ${preset.label}`}
-                              onClick={() =>
-                                updateChessSettings({ [slot.key]: preset.hex })
-                              }
-                              className={`h-6 w-6 rounded-full border-2 transition ${
-                                currentColor.toLowerCase() === preset.hex
-                                  ? "scale-110 border-rose-950"
-                                  : "border-white shadow-xs hover:scale-105"
-                              }`}
-                              style={{ backgroundColor: preset.hex }}
-                            />
-                          ))}
+                          {ARROW_COLOR_PRESETS.map((preset) => {
+                            const isActive =
+                              currentColor.toLowerCase() === preset.hex;
+                            return (
+                              <button
+                                key={preset.hex}
+                                type="button"
+                                title={preset.label}
+                                aria-label={`${slot.label}: ${preset.label}`}
+                                onClick={() =>
+                                  updateChessSettings({
+                                    [slot.key]: preset.hex,
+                                  })
+                                }
+                                className="h-6 w-6 rounded-md transition-transform hover:scale-105"
+                                style={{
+                                  backgroundColor: preset.hex,
+                                  outline: isActive
+                                    ? "2px solid var(--fg)"
+                                    : "none",
+                                  outlineOffset: "2px",
+                                }}
+                              />
+                            );
+                          })}
                           <label
-                            className="ml-1 flex cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-white px-2 py-1 text-xs text-rose-700 hover:bg-rose-50"
+                            className="ml-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
                             title="Pick custom color"
                           >
                             <input
                               type="color"
                               value={currentColor}
                               onChange={(e) =>
-                                updateChessSettings({ [slot.key]: e.target.value })
+                                updateChessSettings({
+                                  [slot.key]: e.target.value,
+                                })
                               }
                               className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                             />
@@ -241,16 +313,65 @@ export default function SettingsPage() {
           )}
 
           {activeTab === "general" && (
-            <section className="card-soft space-y-2">
-              <h2 className="font-display text-lg text-rose-900">Account</h2>
-              <p className="text-sm text-rose-700">
-                Signed in as <strong>{player?.display_name ?? "—"}</strong>.
-              </p>
-              <p className="text-xs text-rose-500">
-                Game-specific options (like animations and arrow colors) live under each
-                game&apos;s own settings tab.
-              </p>
-            </section>
+            <div className="space-y-5">
+              <section className="surface-card p-6">
+                <h2 className="text-base font-semibold text-[var(--fg)]">
+                  Appearance
+                </h2>
+                <p className="mt-1 text-xs text-[var(--fg-muted)]">
+                  Switch between light, dark, or match your system preference.
+                </p>
+
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {THEME_OPTIONS.map((opt) => {
+                    const Icon = opt.icon;
+                    const selected = theme === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setTheme(opt.value)}
+                        aria-pressed={selected}
+                        className="flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors"
+                        style={
+                          selected
+                            ? {
+                                borderColor: "var(--accent)",
+                                background: "var(--accent-soft)",
+                                color: "var(--accent-fg)",
+                              }
+                            : {
+                                borderColor: "var(--border)",
+                                background: "var(--surface)",
+                                color: "var(--fg-muted)",
+                              }
+                        }
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.75} />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="surface-card space-y-2 p-6">
+                <h2 className="text-base font-semibold text-[var(--fg)]">
+                  Account
+                </h2>
+                <p className="text-sm text-[var(--fg-muted)]">
+                  Signed in as{" "}
+                  <span className="font-medium text-[var(--fg)]">
+                    {player?.display_name ?? "unknown"}
+                  </span>
+                  .
+                </p>
+                <p className="text-xs text-[var(--fg-subtle)]">
+                  Game-specific options live under each game&apos;s own settings
+                  tab.
+                </p>
+              </section>
+            </div>
           )}
         </div>
       </AppShell>

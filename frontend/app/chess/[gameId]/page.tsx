@@ -2,6 +2,7 @@
 
 import { Chess } from "chess.js";
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -18,7 +19,12 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, type ChessGameDetail, type Player } from "@/lib/api";
+import {
+  ApiError,
+  type ChessGameDetail,
+  type ChessMoveRecord,
+  type Player,
+} from "@/lib/api";
 import {
   STANDARD_BACK_RANK,
   STANDARD_STARTING_FEN,
@@ -44,7 +50,7 @@ function formatTimeControlLabel(tc: string | null | undefined): string | null {
   if (!tc || tc === "none") return null;
   const [mins, inc] = tc.split("+");
   if (!mins) return tc;
-  return inc && inc !== "0" ? `${mins} min + ${inc}s` : `${mins} min`;
+  return inc && inc !== "0" ? `${mins}+${inc}` : `${mins}m`;
 }
 
 function getGameOutcome(game: ChessGameDetail): {
@@ -93,15 +99,31 @@ function getGameOutcome(game: ChessGameDetail): {
   return { winner, loser, isDraw, reason };
 }
 
+type MovePair = {
+  fullMoveNumber: number;
+  white?: { move: ChessMoveRecord; viewNum: number };
+  black?: { move: ChessMoveRecord; viewNum: number };
+};
+
+function groupMovePairs(moves: ChessMoveRecord[]): MovePair[] {
+  const pairs: MovePair[] = [];
+  for (let i = 0; i < moves.length; i += 2) {
+    pairs.push({
+      fullMoveNumber: Math.floor(i / 2) + 1,
+      white: moves[i] ? { move: moves[i], viewNum: i + 1 } : undefined,
+      black: moves[i + 1] ? { move: moves[i + 1], viewNum: i + 2 } : undefined,
+    });
+  }
+  return pairs;
+}
+
 export default function ChessGamePage() {
   const params = useParams<{ gameId: string }>();
   const gameId = params.gameId;
   const { player } = useAuth();
   const [actionError, setActionError] = useState<string | null>(null);
-  // null = live board; 0 = starting position; 1..N = position after move N
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
 
-  // Pre-game setup modal state (creator only, before move 1)
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [setupBackRank, setSetupBackRank] =
     useState<BackRankPiece[]>(STANDARD_BACK_RANK);
@@ -223,7 +245,9 @@ export default function ChessGamePage() {
     try {
       await undoMove();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Could not take back move.");
+      setActionError(
+        err instanceof ApiError ? err.message : "Could not take back move."
+      );
     }
   }
 
@@ -234,7 +258,9 @@ export default function ChessGamePage() {
     try {
       await resign();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Could not resign game.");
+      setActionError(
+        err instanceof ApiError ? err.message : "Could not resign game."
+      );
     }
   }
 
@@ -298,13 +324,18 @@ export default function ChessGamePage() {
     }
   }
 
-  const canEditPreGameSetup = Boolean(
-    game && game.is_creator && game.move_count === 0 && !game.is_game_over
-  );
-
   const outcome = useMemo(
     () => (game && game.is_game_over ? getGameOutcome(game) : null),
     [game]
+  );
+
+  const movePairs = useMemo(
+    () => (game ? groupMovePairs(game.moves) : []),
+    [game]
+  );
+
+  const canEditPreGameSetup = Boolean(
+    game && game.is_creator && game.move_count === 0 && !game.is_game_over
   );
 
   const isTimed = game?.initial_time_ms != null;
@@ -325,12 +356,20 @@ export default function ChessGamePage() {
   return (
     <AuthGuard>
       <AppShell title="Chess" compact>
-        {isLoading && <p className="text-rose-600">Loading game...</p>}
+        {isLoading && (
+          <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+            <div className="mx-auto aspect-square w-full max-w-[520px] skeleton" />
+            <div className="space-y-4">
+              <div className="skeleton h-40 w-full" />
+              <div className="skeleton h-56 w-full" />
+            </div>
+          </div>
+        )}
 
         {game && topPlayer && bottomPlayer && (
           <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
             <section className="flex flex-col items-center">
-              <div className="w-full max-w-[min(100vw-2rem,520px,calc(100dvh-13.5rem))]">
+              <div className="w-full max-w-[min(100vw-2rem,540px,calc(100dvh-13rem))]">
                 <div className="mb-2">
                   <PlayerClockBar
                     name={topPlayer.display_name}
@@ -339,7 +378,9 @@ export default function ChessGamePage() {
                     isWinner={outcome?.winner?.id === topPlayer.id}
                     isTimed={isTimed}
                     isPaused={isClockPaused}
-                    timeMs={topColor === "w" ? game.white_time_ms : game.black_time_ms}
+                    timeMs={
+                      topColor === "w" ? game.white_time_ms : game.black_time_ms
+                    }
                     isClockRunning={clocksStarted && game.turn === topColor}
                     dataUpdatedAt={dataUpdatedAt}
                     onClockZero={handleClockZero}
@@ -349,14 +390,18 @@ export default function ChessGamePage() {
                 <GameBoard
                   game={game}
                   overrideFen={reviewFen}
-                  disabled={isMoving || isUndoing || game.is_game_over || isReviewing}
+                  disabled={
+                    isMoving || isUndoing || game.is_game_over || isReviewing
+                  }
                   onMove={async (from, to, promotion) => {
                     setActionError(null);
                     try {
                       await makeMove({ from, to, promotion });
                     } catch (err) {
                       setActionError(
-                        err instanceof ApiError ? err.message : "Could not send move."
+                        err instanceof ApiError
+                          ? err.message
+                          : "Could not send move."
                       );
                     }
                   }}
@@ -364,11 +409,17 @@ export default function ChessGamePage() {
                     <PlayerClockBar
                       name={bottomPlayer.display_name}
                       color={bottomColor}
-                      isActiveTurn={!game.is_game_over && game.turn === bottomColor}
+                      isActiveTurn={
+                        !game.is_game_over && game.turn === bottomColor
+                      }
                       isWinner={outcome?.winner?.id === bottomPlayer.id}
                       isTimed={isTimed}
                       isPaused={isClockPaused}
-                      timeMs={bottomColor === "w" ? game.white_time_ms : game.black_time_ms}
+                      timeMs={
+                        bottomColor === "w"
+                          ? game.white_time_ms
+                          : game.black_time_ms
+                      }
                       isClockRunning={clocksStarted && game.turn === bottomColor}
                       dataUpdatedAt={dataUpdatedAt}
                       onClockZero={handleClockZero}
@@ -377,37 +428,37 @@ export default function ChessGamePage() {
                 />
 
                 {moveCount > 0 && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white/80 px-3 py-1.5">
-                    <div className="flex items-center gap-1">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5">
+                    <div className="flex items-center gap-0.5">
                       <button
                         type="button"
                         onClick={goFirst}
                         disabled={!canGoBack}
                         aria-label="First position"
                         title="Start position (Home)"
-                        className="rounded-lg p-1.5 text-rose-800 transition hover:bg-rose-50 disabled:opacity-35"
+                        className="rounded-md p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)] disabled:opacity-30"
                       >
-                        <ChevronsLeft className="h-4 w-4" />
+                        <ChevronsLeft className="h-4 w-4" strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
                         onClick={goPrev}
                         disabled={!canGoBack}
                         aria-label="Previous move"
-                        title="Previous move (←)"
-                        className="rounded-lg p-1.5 text-rose-800 transition hover:bg-rose-50 disabled:opacity-35"
+                        title="Previous move (Left arrow)"
+                        className="rounded-md p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)] disabled:opacity-30"
                       >
-                        <ChevronLeft className="h-4 w-4" />
+                        <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
                         onClick={goNext}
                         disabled={!canGoForward}
                         aria-label="Next move"
-                        title="Next move (→)"
-                        className="rounded-lg p-1.5 text-rose-800 transition hover:bg-rose-50 disabled:opacity-35"
+                        title="Next move (Right arrow)"
+                        className="rounded-md p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)] disabled:opacity-30"
                       >
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
@@ -415,25 +466,25 @@ export default function ChessGamePage() {
                         disabled={!canGoForward}
                         aria-label="Latest move"
                         title="Back to live (End)"
-                        className="rounded-lg p-1.5 text-rose-800 transition hover:bg-rose-50 disabled:opacity-35"
+                        className="rounded-md p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)] disabled:opacity-30"
                       >
-                        <ChevronsRight className="h-4 w-4" />
+                        <ChevronsRight className="h-4 w-4" strokeWidth={1.75} />
                       </button>
                     </div>
 
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-rose-700">
+                      <span className="font-mono text-[var(--fg-muted)]">
                         {isReviewing
                           ? currentViewIndex === 0
-                            ? `Start · 0 / ${moveCount}`
-                            : `Move ${currentViewIndex} / ${moveCount}`
-                          : `Live · ${moveCount} ${moveCount === 1 ? "move" : "moves"}`}
+                            ? `Start (0/${moveCount})`
+                            : `Move ${currentViewIndex}/${moveCount}`
+                          : `Live (${moveCount})`}
                       </span>
                       {isReviewing && (
                         <button
                           type="button"
                           onClick={goLive}
-                          className="rounded-full bg-rose-500 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-600"
+                          className="btn-primary px-2.5 py-1 text-xs"
                         >
                           Back to live
                         </button>
@@ -447,74 +498,90 @@ export default function ChessGamePage() {
             <aside className="space-y-4">
               {game.is_game_over && outcome && (
                 <div
-                  className={`rounded-2xl border p-5 text-center shadow-sm ${
+                  className="rounded-xl border p-5 text-center"
+                  style={
                     outcome.isDraw
-                      ? "border-rose-200 bg-rose-50/90 text-rose-900"
-                      : "border-amber-300 bg-gradient-to-br from-amber-50 via-white to-rose-50 text-rose-950"
-                  }`}
+                      ? {
+                          background: "var(--surface)",
+                          borderColor: "var(--border-strong)",
+                        }
+                      : {
+                          background: "var(--warn-bg)",
+                          borderColor: "var(--warn-border)",
+                        }
+                  }
                 >
                   <div className="flex items-center justify-center gap-2">
                     {outcome.isDraw ? (
-                      <Handshake className="h-6 w-6 text-rose-500" />
+                      <Handshake
+                        className="h-5 w-5 text-[var(--fg-muted)]"
+                        strokeWidth={1.75}
+                      />
                     ) : (
-                      <Trophy className="h-6 w-6 text-amber-500" />
+                      <Trophy
+                        className="h-5 w-5"
+                        style={{ color: "var(--warn-fg)" }}
+                        strokeWidth={1.75}
+                      />
                     )}
-                    <p className="font-display text-2xl font-semibold">
+                    <p className="text-xl font-semibold tracking-tight text-[var(--fg)]">
                       {outcome.isDraw
-                        ? "It's a Draw!"
-                        : `${outcome.winner!.display_name} wins!`}
+                        ? "Draw"
+                        : `${outcome.winner!.display_name} wins`}
                     </p>
                   </div>
-                  <p className="mt-1 text-sm text-rose-700">
+                  <p className="mt-1 font-mono text-xs text-[var(--fg-muted)]">
                     {outcome.isDraw
-                      ? `${outcome.reason ? `Ended ${outcome.reason}` : "Draw"} · ${game.result ?? "1/2-1/2"}`
-                      : `${outcome.winner!.id === game.white_player.id ? "White" : "Black"} won ${outcome.reason} · ${game.result ?? ""}`}
+                      ? `${outcome.reason ? `Ended ${outcome.reason}` : "Draw"}, ${game.result ?? "1/2-1/2"}`
+                      : `${outcome.winner!.id === game.white_player.id ? "White" : "Black"} won ${outcome.reason}, ${game.result ?? ""}`}
                   </p>
                 </div>
               )}
 
-              <div className="card-soft space-y-3">
+              <div className="surface-card space-y-3.5 p-5">
                 <Link
                   href="/chess"
-                  className="inline-block text-xs font-medium text-rose-600 hover:text-rose-800"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 >
-                  ← Back to lobby
+                  <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Back to lobby
                 </Link>
 
                 <div>
-                  <h1 className="font-display text-xl text-rose-900">
+                  <h1 className="text-lg font-semibold tracking-tight text-[var(--fg)]">
                     {game.title ||
                       `${game.white_player.display_name} vs ${game.black_player.display_name}`}
                   </h1>
                   {game.title && (
-                    <p className="mt-0.5 text-xs text-rose-600">
-                      {game.white_player.display_name} vs {game.black_player.display_name}
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                      {game.white_player.display_name} vs{" "}
+                      {game.black_player.display_name}
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-sm text-rose-700">
-                  <span>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-medium text-[var(--fg)]">
                     {game.is_game_over
-                      ? `Game over · ${game.result ?? "finished"}`
+                      ? `Finished (${game.result ?? "done"})`
                       : game.is_your_turn
                         ? "Your turn"
-                        : `Waiting for ${opponent}...`}
+                        : `Waiting for ${opponent}`}
                   </span>
                   {tcLabel && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-700">
-                      <Clock className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--fg-muted)]">
+                      <Clock className="h-3 w-3" strokeWidth={1.75} />
                       {tcLabel}
                     </span>
                   )}
                   {game.is_chess960 && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-900">
-                      <Dices className="h-3 w-3" />
-                      Fischer Random
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-fg)]">
+                      <Dices className="h-3 w-3" strokeWidth={1.75} />
+                      Chess960
                     </span>
                   )}
                   {game.has_custom_setup && !game.is_chess960 && (
-                    <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
+                    <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-fg)]">
                       Custom odds
                     </span>
                   )}
@@ -524,16 +591,23 @@ export default function ChessGamePage() {
                   <button
                     type="button"
                     onClick={openPreGameSetup}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-medium text-rose-900 transition hover:bg-rose-100"
+                    className="btn-secondary w-full text-xs"
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    Edit starting pieces / Fischer Random
+                    <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Edit starting pieces / Chess960
                   </button>
                 )}
 
                 {isTimed && !game.is_game_over && isClockPaused && (
-                  <p className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-900">
-                    <Pause className="h-3.5 w-3.5" />
+                  <p
+                    className="inline-flex w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
+                    style={{
+                      background: "var(--warn-bg)",
+                      borderColor: "var(--warn-border)",
+                      color: "var(--warn-fg)",
+                    }}
+                  >
+                    <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Timer paused
                     {game.clock_paused_by
                       ? ` by ${game.clock_paused_by.display_name}`
@@ -541,31 +615,34 @@ export default function ChessGamePage() {
                   </p>
                 )}
 
-                {isTimed && !game.is_game_over && !isClockPaused && !clocksStarted && (
-                  <p className="text-xs text-rose-500">
-                    Clocks start after both players make their first move.
-                  </p>
-                )}
+                {isTimed &&
+                  !game.is_game_over &&
+                  !isClockPaused &&
+                  !clocksStarted && (
+                    <p className="text-xs text-[var(--fg-subtle)]">
+                      Clocks start after both players make their first move.
+                    </p>
+                  )}
 
                 {isTimed && !game.is_game_over && (
                   <button
                     type="button"
                     disabled={isTogglingClock}
                     onClick={() => void handleToggleClockPause()}
-                    className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition disabled:opacity-50 ${
+                    className={
                       isClockPaused
-                        ? "border-amber-300 bg-amber-100 text-amber-950 hover:bg-amber-200"
-                        : "border-rose-200 bg-white text-rose-800 hover:bg-rose-50"
-                    }`}
+                        ? "btn-primary w-full text-xs"
+                        : "btn-secondary w-full text-xs"
+                    }
                   >
                     {isClockPaused ? (
                       <>
-                        <Play className="h-3.5 w-3.5" />
+                        <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
                         {isTogglingClock ? "Resuming..." : "Resume timer"}
                       </>
                     ) : (
                       <>
-                        <Pause className="h-3.5 w-3.5" />
+                        <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
                         {isTogglingClock ? "Pausing..." : "Pause timer"}
                       </>
                     )}
@@ -573,21 +650,29 @@ export default function ChessGamePage() {
                 )}
 
                 {actionError && (
-                  <p className="text-sm text-red-600">{actionError}</p>
+                  <p className="text-xs font-medium text-[var(--danger-fg)]">
+                    {actionError}
+                  </p>
                 )}
 
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="grid grid-cols-2 gap-2 border-t border-[var(--border)] pt-3">
                   <button
                     type="button"
-                    className="btn-secondary flex-1 px-3 py-2 text-xs"
-                    disabled={isUndoing || isMoving || game.is_game_over || game.move_count === 0}
+                    className="btn-secondary text-xs"
+                    disabled={
+                      isUndoing ||
+                      isMoving ||
+                      game.is_game_over ||
+                      game.move_count === 0
+                    }
                     onClick={() => void handleUndo()}
                   >
-                    {isUndoing ? "Taking back..." : "Take back"}
+                    {isUndoing ? "Undoing..." : "Take back"}
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary px-3 py-2 text-xs text-red-700"
+                    className="btn-secondary text-xs"
+                    style={{ color: "var(--danger-fg)" }}
                     disabled={isResigning || game.is_game_over}
                     onClick={() => void handleResign()}
                   >
@@ -596,50 +681,88 @@ export default function ChessGamePage() {
                 </div>
               </div>
 
-              <div className="card-soft">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-lg text-rose-900">Move history</h2>
+              <div className="surface-card overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+                  <h2 className="text-sm font-semibold text-[var(--fg)]">
+                    Move history
+                  </h2>
                   {moveCount > 0 && (
-                    <span className="text-xs text-rose-500">Click or use ← →</span>
+                    <span className="font-mono text-[11px] text-[var(--fg-subtle)]">
+                      Keys: Left / Right
+                    </span>
                   )}
                 </div>
-                {game.moves.length === 0 ? (
-                  <p className="mt-3 text-sm text-rose-600">
-                    No moves yet. You or {opponent} can start.
+
+                {movePairs.length === 0 ? (
+                  <p className="px-4 py-5 text-xs text-[var(--fg-muted)]">
+                    No moves yet. White moves first.
                   </p>
                 ) : (
-                  <ol className="mt-3 max-h-64 space-y-1 overflow-y-auto text-sm text-rose-800">
-                    {game.moves.map((move, idx) => {
-                      const viewNum = idx + 1;
-                      const isSelected = currentViewIndex === viewNum;
-                      return (
-                        <li key={move.id}>
-                          <button
-                            type="button"
-                            onClick={() => goToMove(viewNum)}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1 text-left transition ${
-                              isSelected
-                                ? "bg-rose-100 font-medium text-rose-950"
-                                : "hover:bg-rose-50"
-                            }`}
-                          >
-                            <span>
-                              {move.move_number}. {move.player_name}:{" "}
-                              <strong>{move.san}</strong>
-                            </span>
-                          </button>
+                  <div className="max-h-64 overflow-y-auto p-2">
+                    <ol className="space-y-0.5 font-mono text-xs">
+                      {movePairs.map((pair) => (
+                        <li
+                          key={pair.fullMoveNumber}
+                          className="grid grid-cols-[2rem_1fr_1fr] items-center gap-1"
+                        >
+                          <span className="pl-1.5 text-[var(--fg-subtle)] tabular-nums">
+                            {pair.fullMoveNumber}.
+                          </span>
+                          {pair.white ? (
+                            <button
+                              type="button"
+                              onClick={() => goToMove(pair.white!.viewNum)}
+                              className="rounded-md px-2 py-1 text-left font-medium transition-colors"
+                              style={
+                                currentViewIndex === pair.white.viewNum
+                                  ? {
+                                      background: "var(--accent-soft)",
+                                      color: "var(--accent-fg)",
+                                    }
+                                  : {
+                                      color: "var(--fg)",
+                                    }
+                              }
+                            >
+                              {pair.white.move.san}
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          {pair.black ? (
+                            <button
+                              type="button"
+                              onClick={() => goToMove(pair.black!.viewNum)}
+                              className="rounded-md px-2 py-1 text-left font-medium transition-colors"
+                              style={
+                                currentViewIndex === pair.black.viewNum
+                                  ? {
+                                      background: "var(--accent-soft)",
+                                      color: "var(--accent-fg)",
+                                    }
+                                  : {
+                                      color: "var(--fg)",
+                                    }
+                              }
+                            >
+                              {pair.black.move.san}
+                            </button>
+                          ) : (
+                            <span />
+                          )}
                         </li>
-                      );
-                    })}
-                  </ol>
+                      ))}
+                    </ol>
+                  </div>
                 )}
               </div>
             </aside>
           </div>
         )}
+
         {showSetupModal && game && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-rose-950/35 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
             role="dialog"
             aria-modal="true"
             aria-labelledby="pregame-setup-title"
@@ -648,13 +771,13 @@ export default function ChessGamePage() {
             }}
           >
             <div
-              className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-rose-100 bg-white p-6 shadow-xl"
+              className="surface-card max-h-[90dvh] w-full max-w-md overflow-y-auto p-6"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <h2
                   id="pregame-setup-title"
-                  className="font-display text-xl text-rose-900"
+                  className="text-base font-semibold text-[var(--fg)]"
                 >
                   Pre-game board setup
                 </h2>
@@ -663,9 +786,9 @@ export default function ChessGamePage() {
                   onClick={() => setShowSetupModal(false)}
                   disabled={isUpdatingSetup}
                   aria-label="Close modal"
-                  className="rounded-full p-1.5 text-rose-500 hover:bg-rose-50"
+                  className="rounded-lg p-1.5 text-[var(--fg-muted)] hover:bg-[var(--surface-subtle)]"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
               </div>
 
@@ -697,10 +820,12 @@ export default function ChessGamePage() {
               />
 
               {setupError && (
-                <p className="mt-3 text-sm text-red-600">{setupError}</p>
+                <p className="mt-3 text-xs font-medium text-[var(--danger-fg)]">
+                  {setupError}
+                </p>
               )}
 
-              <div className="mt-5 flex items-center justify-end gap-2">
+              <div className="mt-5 flex items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
                 <button
                   type="button"
                   onClick={() => setShowSetupModal(false)}

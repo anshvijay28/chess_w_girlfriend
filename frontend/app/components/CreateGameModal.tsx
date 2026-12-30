@@ -141,7 +141,7 @@ export default function CreateGameModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-rose-950/35 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-game-title"
@@ -150,28 +150,34 @@ export default function CreateGameModal({
       }}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-rose-100 bg-white p-6 shadow-xl"
+        className="surface-card max-h-[90dvh] w-full max-w-lg overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
-          <h2 id="create-game-title" className="font-display text-2xl text-rose-900">
-            Create new game
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+          <h2
+            id="create-game-title"
+            className="text-lg font-semibold tracking-tight text-[var(--fg)]"
+          >
+            New chess game
           </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={isCreating}
             aria-label="Close modal"
-            className="rounded-full p-1.5 text-rose-500 hover:bg-rose-50 hover:text-rose-800"
+            className="rounded-lg p-1.5 text-[var(--fg-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
-          <div>
-            <label htmlFor="game-name" className="block text-sm font-medium text-rose-800">
-              Game name <span className="font-normal text-rose-500">(optional)</span>
+          <div className="space-y-2">
+            <label
+              htmlFor="game-name"
+              className="block text-xs font-medium text-[var(--fg-muted)]"
+            >
+              Game name (optional)
             </label>
             <input
               id="game-name"
@@ -180,14 +186,16 @@ export default function CreateGameModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Bishop odds match"
-              className="mt-1.5 w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm text-rose-950 outline-none ring-rose-300 focus:ring-2"
+              className="field-input"
               autoFocus
             />
           </div>
 
-          <div>
-            <span className="block text-sm font-medium text-rose-800">Play as</span>
-            <div className="mt-1.5 grid grid-cols-3 gap-2">
+          <div className="space-y-2">
+            <span className="block text-xs font-medium text-[var(--fg-muted)]">
+              Play as
+            </span>
+            <div className="grid grid-cols-3 gap-2">
               {COLOR_OPTIONS.map((opt) => {
                 const selected = color === opt.value;
                 return (
@@ -196,26 +204,35 @@ export default function CreateGameModal({
                     type="button"
                     onClick={() => setColor(opt.value)}
                     aria-pressed={selected}
-                    className={`flex flex-col items-center justify-center rounded-xl border px-3 py-2 text-sm transition ${
+                    className="flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors"
+                    style={
                       selected
-                        ? "border-rose-400 bg-rose-50 font-medium text-rose-900 ring-2 ring-rose-200"
-                        : "border-rose-100 bg-white text-rose-700 hover:bg-rose-50/50"
-                    }`}
+                        ? {
+                            borderColor: "var(--accent)",
+                            background: "var(--accent-soft)",
+                            color: "var(--accent-fg)",
+                          }
+                        : {
+                            borderColor: "var(--border)",
+                            background: "var(--surface)",
+                            color: "var(--fg-muted)",
+                          }
+                    }
                   >
-                    <span className="text-lg leading-none">{opt.icon}</span>
-                    <span className="mt-1">{opt.label}</span>
+                    <span className="text-base leading-none">{opt.icon}</span>
+                    <span>{opt.label}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div>
-            <span className="flex items-center gap-1.5 text-sm font-medium text-rose-800">
-              <Clock className="h-4 w-4 text-rose-500" />
+          <div className="space-y-2">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)]">
+              <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
               Timer
             </span>
-            <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {TIME_CONTROL_OPTIONS.map((opt) => {
                 const selected = timeControl === opt.value;
                 return (
@@ -224,21 +241,32 @@ export default function CreateGameModal({
                     type="button"
                     onClick={() => setTimeControl(opt.value)}
                     aria-pressed={selected}
-                    className={`rounded-xl border px-3 py-2 text-left transition ${
+                    className="rounded-lg border px-3 py-2 text-left transition-colors"
+                    style={
                       selected
-                        ? "border-rose-400 bg-rose-50 ring-2 ring-rose-200"
-                        : "border-rose-100 bg-white hover:bg-rose-50/50"
-                    }`}
+                        ? {
+                            borderColor: "var(--accent)",
+                            background: "var(--accent-soft)",
+                          }
+                        : {
+                            borderColor: "var(--border)",
+                            background: "var(--surface)",
+                          }
+                    }
                   >
-                    <p className="text-sm font-medium text-rose-900">{opt.label}</p>
-                    <p className="text-xs text-rose-500">{opt.sub}</p>
+                    <p className="font-mono text-xs font-semibold text-[var(--fg)]">
+                      {opt.label}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[var(--fg-subtle)]">
+                      {opt.sub}
+                    </p>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="rounded-xl border border-rose-100 bg-rose-50/35 p-4">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
             <BoardSetupEditor
               basePieces={basePieces}
               removedSquares={removedSquares}
@@ -252,9 +280,11 @@ export default function CreateGameModal({
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && (
+            <p className="text-xs font-medium text-[var(--danger-fg)]">{error}</p>
+          )}
 
-          <div className="flex items-center justify-end gap-2 pt-1">
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
             <button
               type="button"
               onClick={onClose}

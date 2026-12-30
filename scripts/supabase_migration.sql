@@ -106,3 +106,94 @@ SELECT p.id, 'chess'
 FROM players p
 WHERE p.slug IN ('ansh', 'anisha')
 ON CONFLICT (player_id, game_type) DO NOTHING;
+
+-- Daily Intellectual Read (Phase 1)
+CREATE TABLE IF NOT EXISTS article_sources (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  feed_url text NOT NULL,
+  source_type text NOT NULL DEFAULT 'rss',
+  paywall_status text NOT NULL DEFAULT 'free',
+  length_tier text NOT NULL DEFAULT 'medium',
+  default_topics text[] NOT NULL DEFAULT '{}',
+  enabled boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS reading_interests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  topic text NOT NULL UNIQUE,
+  weight double precision NOT NULL DEFAULT 1.0,
+  added_by_slug text NOT NULL DEFAULT 'system',
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS article_candidates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  url text NOT NULL UNIQUE,
+  title text NOT NULL,
+  author text,
+  source_name text NOT NULL,
+  published_at timestamptz,
+  excerpt text,
+  image_url text,
+  read_time_mins int,
+  matched_topics text[] NOT NULL DEFAULT '{}',
+  paywall_flag boolean NOT NULL DEFAULT false,
+  curation_score double precision,
+  ingested_at timestamptz NOT NULL DEFAULT now(),
+  used_in_daily boolean NOT NULL DEFAULT false
+);
+
+CREATE TABLE IF NOT EXISTS daily_reads (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  read_date date NOT NULL UNIQUE,
+  article_id uuid NOT NULL REFERENCES article_candidates (id) ON DELETE RESTRICT,
+  why_picked text,
+  discussion_prompts jsonb NOT NULL DEFAULT '[]'::jsonb,
+  runner_up_ids uuid[] NOT NULL DEFAULT '{}',
+  runner_ups_data jsonb NOT NULL DEFAULT '[]'::jsonb,
+  swapped_count int NOT NULL DEFAULT 0,
+  picked_by text NOT NULL DEFAULT 'curator',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS daily_read_responses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  daily_read_id uuid NOT NULL REFERENCES daily_reads (id) ON DELETE CASCADE,
+  player_id uuid NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  is_read boolean NOT NULL DEFAULT false,
+  read_at timestamptz,
+  rating smallint CHECK (rating IN (-1, 0, 1)),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (daily_read_id, player_id)
+);
+
+CREATE TABLE IF NOT EXISTS reading_preferences (
+  id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  timezone text NOT NULL DEFAULT 'America/Los_Angeles',
+  weekend_longform boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_article_candidates_unused_pub
+  ON article_candidates (used_in_daily, published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_article_candidates_unused_ingested
+  ON article_candidates (used_in_daily, ingested_at);
+CREATE INDEX IF NOT EXISTS idx_daily_reads_date
+  ON daily_reads (read_date DESC);
+
+INSERT INTO reading_preferences (id, timezone, weekend_longform)
+VALUES (1, 'America/Los_Angeles', true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO reading_interests (topic, weight, added_by_slug)
+VALUES
+  ('Gen Z & social shifts', 1.4, 'system'),
+  ('Modern dating & relationships', 1.3, 'system'),
+  ('Nightlife, drinking & third places', 1.3, 'system'),
+  ('Economics of everyday life', 1.2, 'system'),
+  ('Education, teaching & work', 1.3, 'system'),
+  ('Psychology & modern culture', 1.1, 'system')
+ON CONFLICT (topic) DO NOTHING;

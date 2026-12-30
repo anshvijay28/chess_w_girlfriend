@@ -130,3 +130,72 @@ class UpdateDevNoteRequest(BaseModel):
     content: str | None = Field(default=None, min_length=1, max_length=2000)
     category: DevNoteCategory | None = None
     done: bool | None = None
+
+
+class ReadArticle(BaseModel):
+    id: str
+    url: str
+    title: str
+    author: str | None = None
+    source_name: str
+    published_at: str | None = None
+    excerpt: str | None = None
+    image_url: str | None = None
+    read_time_mins: int | None = None
+    matched_topics: list[str] = Field(default_factory=list)
+
+
+class DailyReadPlayerResponse(BaseModel):
+    player: PlayerPublic
+    is_read: bool = False
+    read_at: str | None = None
+    rating: int | None = None
+
+
+class DailyReadBackupPick(BaseModel):
+    article: ReadArticle
+    why_picked: str | None = None
+    discussion_prompts: list[str] = Field(default_factory=list)
+
+
+class DailyReadDetail(BaseModel):
+    id: str
+    read_date: str
+    article: ReadArticle
+    why_picked: str | None = None
+    discussion_prompts: list[str] = Field(default_factory=list)
+    daily_picks: list[DailyReadBackupPick] = Field(default_factory=list)
+    active_pick_index: int = 0
+    backup_picks: list[DailyReadBackupPick] = Field(default_factory=list)
+    swapped_count: int = 0
+    swaps_remaining: int = 0
+    can_swap: bool = False
+    swap_locked_reason: str | None = None
+    your_response: DailyReadPlayerResponse
+    partner_response: DailyReadPlayerResponse
+    both_read: bool = False
+    streak: int = 0
+    timezone: str = "America/Los_Angeles"
+
+
+class DailyReadArchiveItem(BaseModel):
+    id: str
+    read_date: str
+    article: ReadArticle
+    why_picked: str | None = None
+    discussion_prompts: list[str] = Field(default_factory=list)
+    your_response: DailyReadPlayerResponse
+    partner_response: DailyReadPlayerResponse
+    both_read: bool = False
+
+
+class ToggleReadRequest(BaseModel):
+    is_read: bool | None = None
+
+
+class SaveReadResponseRequest(BaseModel):
+    rating: int = Field(..., ge=-1, le=1)
+
+
+class SelectDailyPickRequest(BaseModel):
+    index: int = Field(..., ge=0, le=5)

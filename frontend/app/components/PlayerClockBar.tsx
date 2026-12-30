@@ -75,52 +75,96 @@ export default function PlayerClockBar({
 
   return (
     <div
-      className={`flex w-full items-center justify-between rounded-xl border px-3 py-1.5 transition ${
+      className="flex w-full items-center justify-between rounded-lg border px-3 py-1.5 transition-colors"
+      style={
         isWinner
-          ? "border-amber-400 bg-amber-50/90 shadow-xs ring-2 ring-amber-200"
+          ? {
+              background: "var(--warn-bg)",
+              borderColor: "var(--warn-border)",
+            }
           : isActiveTurn
-            ? "border-rose-300 bg-white shadow-xs"
-            : "border-rose-100 bg-white/60"
-      }`}
+            ? {
+                background: "var(--surface)",
+                borderColor: "var(--border-strong)",
+                boxShadow: "var(--shadow-sm)",
+              }
+            : {
+                background: "var(--surface)",
+                borderColor: "var(--border)",
+                opacity: 0.85,
+              }
+      }
     >
       <div className="flex items-center gap-2.5">
         <span
-          className={`flex h-7 w-7 items-center justify-center rounded-lg text-base ${
+          className="flex h-6 w-6 items-center justify-center rounded-md text-sm font-medium"
+          style={
             color === "w"
-              ? "border border-rose-200 bg-rose-50 text-rose-900"
-              : "bg-rose-900 text-rose-50"
-          }`}
+              ? {
+                  background: "#f2ece9",
+                  color: "#141416",
+                  border: "1px solid var(--border-strong)",
+                }
+              : {
+                  background: "#232329",
+                  color: "#f4f4f5",
+                  border: "1px solid #383842",
+                }
+          }
+          aria-label={color === "w" ? "White" : "Black"}
         >
           {color === "w" ? "♔" : "♚"}
         </span>
-        <span className="font-medium text-rose-950">{name}</span>
+        <span className="text-sm font-semibold text-[var(--fg)]">{name}</span>
         {isWinner && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/90 px-2.5 py-0.5 text-xs font-semibold text-amber-950">
-            <Crown className="h-3.5 w-3.5 text-amber-700" />
+          <span
+            className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold"
+            style={{
+              background: "var(--warn-bg)",
+              borderColor: "var(--warn-border)",
+              color: "var(--warn-fg)",
+            }}
+          >
+            <Crown className="h-3 w-3" strokeWidth={1.75} />
             Winner
           </span>
         )}
         {!isWinner && isActiveTurn && (
-          <span className="h-2 w-2 rounded-full bg-rose-500" title="To move" />
+          <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent-fg)]">
+            Turn
+          </span>
         )}
       </div>
 
       {isTimed && displayMs !== null && (
         <div
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-mono text-base font-semibold tabular-nums ${
+          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-sm font-semibold tabular-nums"
+          style={
             isPaused
-              ? "bg-amber-100 text-amber-900"
+              ? {
+                  background: "var(--warn-bg)",
+                  color: "var(--warn-fg)",
+                }
               : isLow
-                ? "bg-red-100 text-red-700"
+                ? {
+                    background: "var(--danger-bg)",
+                    color: "var(--danger-fg)",
+                  }
                 : isClockRunning
-                  ? "bg-rose-500 text-white"
-                  : "bg-rose-100/80 text-rose-800"
-          }`}
+                  ? {
+                      background: "var(--accent)",
+                      color: "#fcfcfb",
+                    }
+                  : {
+                      background: "var(--surface-subtle)",
+                      color: "var(--fg-muted)",
+                    }
+          }
         >
           {isPaused ? (
-            <Pause className="h-3.5 w-3.5" />
+            <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
           ) : (
-            <Clock className="h-3.5 w-3.5" />
+            <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
           )}
           {formatClock(displayMs)}
         </div>

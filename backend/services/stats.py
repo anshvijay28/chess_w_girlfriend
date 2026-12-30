@@ -158,16 +158,16 @@ def _make_headline(
     if ansh_stats["wins"] == anisha_stats["wins"]:
         if ansh_stats["wins"] == 0:
             return "No completed games yet."
-        return f"Tied {ansh_stats['wins']}–{anisha_stats['wins']}."
+        return f"Tied {ansh_stats['wins']}-{anisha_stats['wins']}."
     if ansh_stats["wins"] > anisha_stats["wins"]:
         streak = ansh_stats["current_streak"]
         if streak >= 2:
-            return f"{ansh['display_name']} leads {ansh_stats['wins']}–{anisha_stats['wins']} ({streak}-game win streak)."
-        return f"{ansh['display_name']} leads {ansh_stats['wins']}–{anisha_stats['wins']}."
+            return f"{ansh['display_name']} leads {ansh_stats['wins']}-{anisha_stats['wins']} ({streak}-game win streak)."
+        return f"{ansh['display_name']} leads {ansh_stats['wins']}-{anisha_stats['wins']}."
     streak = anisha_stats["current_streak"]
     if streak >= 2:
-        return f"{anisha['display_name']} leads {anisha_stats['wins']}–{ansh_stats['wins']} ({streak}-game win streak)."
-    return f"{anisha['display_name']} leads {anisha_stats['wins']}–{ansh_stats['wins']}."
+        return f"{anisha['display_name']} leads {anisha_stats['wins']}-{ansh_stats['wins']} ({streak}-game win streak)."
+    return f"{anisha['display_name']} leads {anisha_stats['wins']}-{ansh_stats['wins']}."
 
 
 def _empty_headline() -> dict[str, Any]:

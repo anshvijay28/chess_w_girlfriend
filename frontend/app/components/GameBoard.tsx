@@ -205,11 +205,11 @@ export default function GameBoard({
       onSquareClick,
       onSquareRightClick,
       boardStyle: {
-        borderRadius: "12px",
-        boxShadow: "0 8px 32px rgba(190, 80, 100, 0.15)",
+        borderRadius: "10px",
+        boxShadow: "var(--shadow-md)",
       },
-      darkSquareStyle: { backgroundColor: "#c17f89" },
-      lightSquareStyle: { backgroundColor: "#f9ebe8" },
+      darkSquareStyle: { backgroundColor: "var(--board-dark)" },
+      lightSquareStyle: { backgroundColor: "var(--board-light)" },
     }),
     [
       canPlay,
@@ -229,20 +229,22 @@ export default function GameBoard({
   return (
     <div className="w-full">
       {/* Dedicated 1:1 wrapper prevents react-chessboard's height:100% from stretching over siblings or offsetting the SVG arrow overlay */}
-      <div className="aspect-square w-full">
+      <div className="aspect-square w-full overflow-hidden rounded-[10px] border border-[var(--border)]">
         <Chessboard options={boardOptions} />
       </div>
 
       {belowBoard && <div className="mt-2">{belowBoard}</div>}
 
       {activePromotion && (
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <p className="w-full text-center text-sm text-rose-700">Promote to:</p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
+          <span className="text-xs font-medium text-[var(--fg-muted)]">
+            Promote pawn:
+          </span>
           {(["q", "r", "b", "n"] as const).map((piece) => (
             <button
               key={piece}
               type="button"
-              className="rounded-full bg-rose-100 px-4 py-2 text-sm font-medium text-rose-900 hover:bg-rose-200"
+              className="btn-secondary px-3 py-1 font-mono text-xs"
               onClick={() => {
                 const chess = new Chess(game.fen);
                 try {
@@ -269,7 +271,7 @@ export default function GameBoard({
           ))}
           <button
             type="button"
-            className="rounded-full px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
+            className="rounded-lg px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)] hover:bg-[var(--surface-subtle)]"
             onClick={() => setPendingPromotion(null)}
           >
             Cancel

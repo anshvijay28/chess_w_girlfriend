@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { useAuth } from "./useAuth";
 
 export type AnimationSpeed = "normal" | "instant";
+export type ThemePreference = "system" | "light" | "dark";
 
 export type ChessSettings = {
   animationSpeed: AnimationSpeed;
@@ -13,20 +14,23 @@ export type ChessSettings = {
 };
 
 export type SystemSettings = {
+  theme: ThemePreference;
   chess: ChessSettings;
 };
 
 const STORAGE_KEY_PREFIX = "cwg_settings:";
+const GUEST_STORAGE_KEY = "cwg_settings:guest";
 const SETTINGS_EVENT = "cwg-settings-change";
 
 export const DEFAULT_CHESS_SETTINGS: ChessSettings = {
   animationSpeed: "normal",
-  arrowColor: "#f59e0b",
-  secondaryArrowColor: "#10b981",
-  tertiaryArrowColor: "#ef4444",
+  arrowColor: "#d97706",
+  secondaryArrowColor: "#059669",
+  tertiaryArrowColor: "#e11d48",
 };
 
 const DEFAULT_SETTINGS: SystemSettings = {
+  theme: "system",
   chess: DEFAULT_CHESS_SETTINGS,
 };
 
@@ -39,8 +43,12 @@ function isValidHexColor(val: unknown): val is string {
   return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val);
 }
 
-function getStorageKey(playerSlug: string | null | undefined): string | null {
-  return playerSlug ? `${STORAGE_KEY_PREFIX}${playerSlug}` : null;
+function isValidTheme(val: unknown): val is ThemePreference {
+  return val === "system" || val === "light" || val === "dark";
+}
+
+function getStorageKey(playerSlug: string | null | undefined): string {
+  return playerSlug ? `${STORAGE_KEY_PREFIX}${playerSlug}` : GUEST_STORAGE_KEY;
 }
 
 function readSettingsSnapshot(storageKey: string | null): SystemSettings {
@@ -58,10 +66,12 @@ function readSettingsSnapshot(storageKey: string | null): SystemSettings {
       return DEFAULT_SETTINGS;
     }
     const parsed = JSON.parse(raw) as {
+      theme?: ThemePreference;
       chess?: Partial<ChessSettings>;
     };
     const rawChess = parsed.chess ?? {};
     const next: SystemSettings = {
+      theme: isValidTheme(parsed.theme) ? parsed.theme : "system",
       chess: {
         animationSpeed:
           rawChess.animationSpeed === "instant" ? "instant" : "normal",
@@ -142,9 +152,29 @@ export function useSettings() {
     getServerSnapshot
   );
 
+  const setTheme = useCallback(
+    (theme: ThemePreference) => {
+      const current = readSettingsSnapshot(storageKey);
+      saveSettings(storageKey, { ...current, theme });
+    },
+    [storageKey]
+  );
+
+  const toggleTheme = useCallback(() => {
+    const current = readSettingsSnapshot(storageKey);
+    const systemDark =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isCurrentlyDark =
+      current.theme === "dark" || (current.theme === "system" && systemDark);
+    saveSettings(storageKey, {
+      ...current,
+      theme: isCurrentlyDark ? "light" : "dark",
+    });
+  }, [storageKey]);
+
   const updateChessSettings = useCallback(
     (patch: Partial<ChessSettings>) => {
-      if (!storageKey) return;
       const current = readSettingsSnapshot(storageKey);
       saveSettings(storageKey, {
         ...current,
@@ -155,7 +185,6 @@ export function useSettings() {
   );
 
   const resetChessSettings = useCallback(() => {
-    if (!storageKey) return;
     const current = readSettingsSnapshot(storageKey);
     saveSettings(storageKey, {
       ...current,
@@ -165,6 +194,9 @@ export function useSettings() {
 
   return {
     settings,
+    theme: settings.theme,
+    setTheme,
+    toggleTheme,
     chessSettings: settings.chess,
     updateChessSettings,
     resetChessSettings,
