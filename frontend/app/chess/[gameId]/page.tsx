@@ -369,7 +369,7 @@ export default function ChessGamePage() {
         {game && topPlayer && bottomPlayer && (
           <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
             <section className="flex flex-col items-center">
-              <div className="w-full max-w-[min(100vw-2rem,540px,calc(100dvh-13rem))]">
+              <div className="w-full max-w-[min(100vw-2rem,540px,calc(100svh-13rem))]">
                 <div className="mb-2">
                   <PlayerClockBar
                     name={topPlayer.display_name}

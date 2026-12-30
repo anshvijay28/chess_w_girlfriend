@@ -134,8 +134,18 @@ export default function AppShell({
   const ActiveIcon = activeNav.icon;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--bg)] text-[var(--fg)]">
-      <header className="relative z-30 shrink-0 border-b border-[var(--border)] bg-[var(--surface)] md:sticky md:top-0">
+    <div
+      className="flex min-h-[100svh] flex-col bg-[var(--bg)] text-[var(--fg)]"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <header
+        className="relative z-30 shrink-0 border-b border-[var(--border)] bg-[var(--surface)] md:sticky md:top-0"
+        style={{
+          paddingTop: "env(safe-area-inset-top)",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
+        }}
+      >
         <div
           className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 ${
             compact ? "h-12" : "h-14"

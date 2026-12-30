@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "./providers/QueryProvider";
@@ -18,6 +18,13 @@ export const metadata: Metadata = {
   description: "Private multiplayer games for Ansh and Anisha.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -26,7 +33,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geist.variable} ${geistMono.variable} min-h-[100dvh] font-sans antialiased`}
+        className={`${geist.variable} ${geistMono.variable} min-h-[100svh] font-sans antialiased`}
       >
         <QueryProvider>{children}</QueryProvider>
       </body>

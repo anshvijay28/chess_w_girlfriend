@@ -97,6 +97,11 @@
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--bg);
   color: var(--fg);
@@ -189,8 +194,8 @@ body {
     background: var(--surface);
     color: var(--fg);
     padding: 0.625rem 0.875rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
 

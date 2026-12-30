@@ -64,14 +64,20 @@ export default function LoginPage() {
 
   if (isLoading) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--bg)] px-4">
+      <main className="flex min-h-[100svh] items-center justify-center bg-[var(--bg)] px-4">
         <div className="skeleton h-80 w-full max-w-md" />
       </main>
     );
   }
 
   return (
-    <main className="grid min-h-[100dvh] bg-[var(--bg)] lg:grid-cols-12">
+    <main
+      className="grid min-h-[100svh] bg-[var(--bg)] lg:grid-cols-12"
+      style={{
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+      }}
+    >
       <section className="relative hidden flex-col justify-between border-r border-[var(--border)] bg-[var(--surface)] p-12 lg:col-span-7 lg:flex">
         <div className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--fg)]">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[#fcfcfb]">
