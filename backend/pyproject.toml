@@ -1,2 +1,18 @@
+[project]
+name = "anshandanisha-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "pydantic>=2.10.0",
+    "python-dotenv==1.0.1",
+    "supabase==2.27.0",
+    "python-chess==1.999",
+    "bcrypt==4.2.1",
+    "itsdangerous==2.2.0",
+    "httpx>=0.28.0",
+]
+
 [tool.vercel]
 entrypoint = "main:app"
