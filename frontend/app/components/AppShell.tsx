@@ -134,11 +134,11 @@ export default function AppShell({
   const ActiveIcon = activeNav.icon;
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--fg)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--bg)] text-[var(--fg)]">
+      <header className="relative z-30 shrink-0 border-b border-[var(--border)] bg-[var(--surface)] md:sticky md:top-0">
         <div
           className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 ${
-            compact ? "h-13" : "h-15"
+            compact ? "h-12" : "h-14"
           }`}
         >
           <div className="flex min-w-0 items-center gap-3 md:gap-6">
@@ -279,8 +279,8 @@ export default function AppShell({
       </header>
 
       <main
-        className={`mx-auto max-w-6xl px-4 sm:px-6 ${
-          compact ? "py-3" : "py-8"
+        className={`mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 ${
+          compact ? "py-3" : "py-6 sm:py-8"
         }`}
       >
         {children}

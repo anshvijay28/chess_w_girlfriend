@@ -17,7 +17,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
       <div className="min-h-[100dvh] bg-[var(--bg)]">
-        <div className="h-15 border-b border-[var(--border)] bg-[var(--surface)]" />
+        <div className="h-14 border-b border-[var(--border)] bg-[var(--surface)]" />
         <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
           <div className="skeleton h-32 w-full" />
           <div className="grid gap-6 md:grid-cols-2">
