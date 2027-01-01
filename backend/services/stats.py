@@ -9,7 +9,7 @@ from supabase_connection import get_supabase_client, is_missing_table_error, is_
 GAME_TYPE = "chess"
 
 
-def get_head_to_head() -> dict[str, Any]:
+def get_head_to_head(game_type: str = GAME_TYPE) -> dict[str, Any]:
     player_rows = players_service.get_all_players()
     by_slug = {p["slug"]: p for p in player_rows}
     ansh = by_slug.get("ansh")
@@ -17,8 +17,8 @@ def get_head_to_head() -> dict[str, Any]:
     if not ansh or not anisha:
         return _empty_headline()
 
-    ansh_stats = _get_or_create_stats(ansh["id"])
-    anisha_stats = _get_or_create_stats(anisha["id"])
+    ansh_stats = _get_or_create_stats(ansh["id"], game_type=game_type)
+    anisha_stats = _get_or_create_stats(anisha["id"], game_type=game_type)
 
     total_games = ansh_stats["wins"] + ansh_stats["losses"] + ansh_stats["draws"]
     headline = _make_headline(ansh, anisha, ansh_stats, anisha_stats)
@@ -33,6 +33,76 @@ def get_head_to_head() -> dict[str, Any]:
         "headline": headline,
         "ansh": _public_stats(ansh, ansh_stats),
         "anisha": _public_stats(anisha, anisha_stats),
+    }
+
+
+def get_tango_head_to_head(
+    *,
+    active_match_id: str | None = None,
+    active_match_status: str | None = None,
+) -> dict[str, Any]:
+    player_rows = players_service.get_all_players()
+    by_slug = {p["slug"]: p for p in player_rows}
+    ordered_players = [p for slug in ("ansh", "anisha") if (p := by_slug.get(slug))]
+    if not ordered_players:
+        return {
+            "players": [],
+            "total_matches": 0,
+            "draws": 0,
+            "fastest_time_ms": None,
+            "fastest_player_slug": None,
+            "active_match_id": active_match_id,
+            "active_match_status": active_match_status,
+        }
+
+    entries: list[dict[str, Any]] = []
+    fastest_time_ms: int | None = None
+    fastest_player_slug: str | None = None
+
+    for player in ordered_players:
+        row = _get_or_create_stats(player["id"], game_type="tango")
+        extras = row.get("extras") or {}
+        best_time = extras.get("best_time_ms")
+        total_solves = int(extras.get("total_solves") or 0)
+        total_solve_ms = int(extras.get("total_solve_ms") or 0)
+        avg_time = extras.get("avg_time_ms")
+        if avg_time is None and total_solves > 0 and total_solve_ms > 0:
+            avg_time = round(total_solve_ms / total_solves)
+
+        if isinstance(best_time, (int, float)) and best_time > 0:
+            best_time_int = int(best_time)
+            if fastest_time_ms is None or best_time_int < fastest_time_ms:
+                fastest_time_ms = best_time_int
+                fastest_player_slug = player["slug"]
+        else:
+            best_time_int = None
+
+        entries.append(
+            {
+                "player": players_service.public_player(player),
+                "wins": int(row.get("wins") or 0),
+                "losses": int(row.get("losses") or 0),
+                "draws": int(row.get("draws") or 0),
+                "current_streak": int(row.get("current_streak") or 0),
+                "best_streak": int(row.get("best_streak") or 0),
+                "best_time_ms": best_time_int,
+                "avg_time_ms": int(avg_time) if isinstance(avg_time, (int, float)) else None,
+                "total_solves": total_solves,
+            }
+        )
+
+    first = entries[0]
+    total_matches = first["wins"] + first["losses"] + first["draws"]
+    draws = first["draws"]
+
+    return {
+        "players": entries,
+        "total_matches": total_matches,
+        "draws": draws,
+        "fastest_time_ms": fastest_time_ms,
+        "fastest_player_slug": fastest_player_slug,
+        "active_match_id": active_match_id,
+        "active_match_status": active_match_status,
     }
 
 
@@ -110,29 +180,29 @@ def _add_moves(player_id: str, count: int) -> None:
     ).eq("id", stats["id"]).execute()
 
 
-def _get_or_create_stats(player_id: str) -> dict[str, Any]:
+def _get_or_create_stats(player_id: str, *, game_type: str = GAME_TYPE) -> dict[str, Any]:
     if not is_supabase_configured():
-        return _default_stats_row(player_id)
+        return _default_stats_row(player_id, game_type=game_type)
     supabase = get_supabase_client()
     try:
         response = (
             supabase.table("player_stats")
             .select("*")
             .eq("player_id", player_id)
-            .eq("game_type", GAME_TYPE)
+            .eq("game_type", game_type)
             .limit(1)
             .execute()
         )
     except Exception as exc:
         if is_missing_table_error(exc):
-            return _default_stats_row(player_id)
+            return _default_stats_row(player_id, game_type=game_type)
         raise
     rows = response.data or []
     if rows:
         return rows[0]
     inserted = (
         supabase.table("player_stats")
-        .insert({"player_id": player_id, "game_type": GAME_TYPE})
+        .insert({"player_id": player_id, "game_type": game_type})
         .execute()
     )
     return inserted.data[0]
@@ -184,11 +254,11 @@ def _empty_headline() -> dict[str, Any]:
     }
 
 
-def _default_stats_row(player_id: str) -> dict[str, Any]:
+def _default_stats_row(player_id: str, *, game_type: str = GAME_TYPE) -> dict[str, Any]:
     return {
         "id": "",
         "player_id": player_id,
-        "game_type": GAME_TYPE,
+        "game_type": game_type,
         "wins": 0,
         "losses": 0,
         "draws": 0,

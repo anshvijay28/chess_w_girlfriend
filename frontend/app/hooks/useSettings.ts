@@ -5,6 +5,8 @@ import { useAuth } from "./useAuth";
 
 export type AnimationSpeed = "normal" | "instant";
 export type ThemePreference = "system" | "light" | "dark";
+export type TangoTapOrder = "sun-first" | "moon-first";
+export type TangoErrorDelayMs = 0 | 400 | 1000;
 
 export type ChessSettings = {
   animationSpeed: AnimationSpeed;
@@ -13,9 +15,17 @@ export type ChessSettings = {
   tertiaryArrowColor: string;
 };
 
+export type TangoSettings = {
+  showRuleErrors: boolean;
+  errorDelayMs: TangoErrorDelayMs;
+  tapOrder: TangoTapOrder;
+  hapticFeedback: boolean;
+};
+
 export type SystemSettings = {
   theme: ThemePreference;
   chess: ChessSettings;
+  tango: TangoSettings;
 };
 
 const STORAGE_KEY_PREFIX = "cwg_settings:";
@@ -29,9 +39,17 @@ export const DEFAULT_CHESS_SETTINGS: ChessSettings = {
   tertiaryArrowColor: "#e11d48",
 };
 
+export const DEFAULT_TANGO_SETTINGS: TangoSettings = {
+  showRuleErrors: true,
+  errorDelayMs: 400,
+  tapOrder: "sun-first",
+  hapticFeedback: true,
+};
+
 const DEFAULT_SETTINGS: SystemSettings = {
   theme: "system",
   chess: DEFAULT_CHESS_SETTINGS,
+  tango: DEFAULT_TANGO_SETTINGS,
 };
 
 const snapshotCache = new Map<
@@ -68,8 +86,16 @@ function readSettingsSnapshot(storageKey: string | null): SystemSettings {
     const parsed = JSON.parse(raw) as {
       theme?: ThemePreference;
       chess?: Partial<ChessSettings>;
+      tango?: Partial<TangoSettings>;
     };
     const rawChess = parsed.chess ?? {};
+    const rawTango = parsed.tango ?? {};
+    const nextErrorDelay: TangoErrorDelayMs =
+      rawTango.errorDelayMs === 0 ||
+      rawTango.errorDelayMs === 400 ||
+      rawTango.errorDelayMs === 1000
+        ? rawTango.errorDelayMs
+        : DEFAULT_TANGO_SETTINGS.errorDelayMs;
     const next: SystemSettings = {
       theme: isValidTheme(parsed.theme) ? parsed.theme : "system",
       chess: {
@@ -84,6 +110,19 @@ function readSettingsSnapshot(storageKey: string | null): SystemSettings {
         tertiaryArrowColor: isValidHexColor(rawChess.tertiaryArrowColor)
           ? rawChess.tertiaryArrowColor
           : DEFAULT_CHESS_SETTINGS.tertiaryArrowColor,
+      },
+      tango: {
+        showRuleErrors:
+          typeof rawTango.showRuleErrors === "boolean"
+            ? rawTango.showRuleErrors
+            : DEFAULT_TANGO_SETTINGS.showRuleErrors,
+        errorDelayMs: nextErrorDelay,
+        tapOrder:
+          rawTango.tapOrder === "moon-first" ? "moon-first" : "sun-first",
+        hapticFeedback:
+          typeof rawTango.hapticFeedback === "boolean"
+            ? rawTango.hapticFeedback
+            : DEFAULT_TANGO_SETTINGS.hapticFeedback,
       },
     };
     snapshotCache.set(storageKey, { raw, parsed: next });
@@ -192,6 +231,25 @@ export function useSettings() {
     });
   }, [storageKey]);
 
+  const updateTangoSettings = useCallback(
+    (patch: Partial<TangoSettings>) => {
+      const current = readSettingsSnapshot(storageKey);
+      saveSettings(storageKey, {
+        ...current,
+        tango: { ...current.tango, ...patch },
+      });
+    },
+    [storageKey]
+  );
+
+  const resetTangoSettings = useCallback(() => {
+    const current = readSettingsSnapshot(storageKey);
+    saveSettings(storageKey, {
+      ...current,
+      tango: DEFAULT_TANGO_SETTINGS,
+    });
+  }, [storageKey]);
+
   return {
     settings,
     theme: settings.theme,
@@ -200,5 +258,8 @@ export function useSettings() {
     chessSettings: settings.chess,
     updateChessSettings,
     resetChessSettings,
+    tangoSettings: settings.tango,
+    updateTangoSettings,
+    resetTangoSettings,
   };
 }

@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Sparkles,
   Sun,
+  SunMoon,
   Zap,
 } from "lucide-react";
 import { useState } from "react";
@@ -17,10 +18,51 @@ import {
   useSettings,
   type AnimationSpeed,
   type ChessSettings,
+  type TangoErrorDelayMs,
+  type TangoTapOrder,
   type ThemePreference,
 } from "../hooks/useSettings";
 
-type SettingsTab = "chess" | "general";
+type SettingsTab = "chess" | "tango" | "general";
+
+const TANGO_DELAY_OPTIONS: {
+  value: TangoErrorDelayMs;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: 0,
+    label: "Instant",
+    description: "Highlight violations immediately on tap.",
+  },
+  {
+    value: 400,
+    label: "Short delay (0.4s)",
+    description: "Avoids red flashes when double-tapping to Moon.",
+  },
+  {
+    value: 1000,
+    label: "1 second",
+    description: "Gives time to finish placing nearby tiles first.",
+  },
+];
+
+const TANGO_TAP_ORDER_OPTIONS: {
+  value: TangoTapOrder;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "sun-first",
+    label: "Sun first",
+    description: "Empty -> Sun -> Moon -> Empty",
+  },
+  {
+    value: "moon-first",
+    label: "Moon first",
+    description: "Empty -> Moon -> Sun -> Empty",
+  },
+];
 
 const ANIMATION_OPTIONS: {
   value: AnimationSpeed;
@@ -94,6 +136,9 @@ export default function SettingsPage() {
     chessSettings,
     updateChessSettings,
     resetChessSettings,
+    tangoSettings,
+    updateTangoSettings,
+    resetTangoSettings,
   } = useSettings();
   const [activeTab, setActiveTab] = useState<SettingsTab>("chess");
 
@@ -137,6 +182,25 @@ export default function SettingsPage() {
             >
               <Crown className="h-3.5 w-3.5" strokeWidth={1.75} />
               Chess Settings
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "tango"}
+              onClick={() => setActiveTab("tango")}
+              className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 font-medium transition-colors"
+              style={
+                activeTab === "tango"
+                  ? {
+                      background: "var(--surface)",
+                      color: "var(--fg)",
+                      boxShadow: "var(--shadow-sm)",
+                    }
+                  : { color: "var(--fg-muted)" }
+              }
+            >
+              <SunMoon className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Tango Settings
             </button>
             <button
               type="button"
@@ -307,6 +371,178 @@ export default function SettingsPage() {
                       </div>
                     );
                   })}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {activeTab === "tango" && (
+            <div className="space-y-5">
+              <section className="surface-card p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--fg)]">
+                      Tap cycle order
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--fg-muted)]">
+                      Choose which symbol appears on the first tap of an empty
+                      tile.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetTangoSettings}
+                    className="btn-secondary px-2.5 py-1.5 text-xs"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Reset defaults
+                  </button>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {TANGO_TAP_ORDER_OPTIONS.map((opt) => {
+                    const selected = tangoSettings.tapOrder === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          updateTangoSettings({ tapOrder: opt.value })
+                        }
+                        aria-pressed={selected}
+                        className="rounded-lg border p-4 text-left transition-colors"
+                        style={
+                          selected
+                            ? {
+                                borderColor: "var(--accent)",
+                                background: "var(--accent-soft)",
+                              }
+                            : {
+                                borderColor: "var(--border)",
+                                background: "var(--surface)",
+                              }
+                        }
+                      >
+                        <p className="text-sm font-semibold text-[var(--fg)]">
+                          {opt.label}
+                        </p>
+                        <p className="mt-0.5 font-mono text-xs text-[var(--fg-muted)]">
+                          {opt.description}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="surface-card space-y-4 p-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--fg)]">
+                      Rule violation highlights
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--fg-muted)]">
+                      Highlight three-in-a-row, quota overflow, and broken = or
+                      x clues during play.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={tangoSettings.showRuleErrors}
+                    onClick={() =>
+                      updateTangoSettings({
+                        showRuleErrors: !tangoSettings.showRuleErrors,
+                      })
+                    }
+                    className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
+                    style={{
+                      background: tangoSettings.showRuleErrors
+                        ? "var(--accent)"
+                        : "var(--border-strong)",
+                    }}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-[#fcfcfb] transition-transform ${
+                        tangoSettings.showRuleErrors
+                          ? "translate-x-6"
+                          : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {tangoSettings.showRuleErrors && (
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    {TANGO_DELAY_OPTIONS.map((opt) => {
+                      const selected = tangoSettings.errorDelayMs === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            updateTangoSettings({ errorDelayMs: opt.value })
+                          }
+                          aria-pressed={selected}
+                          className="rounded-lg border p-3 text-left transition-colors"
+                          style={
+                            selected
+                              ? {
+                                  borderColor: "var(--accent)",
+                                  background: "var(--accent-soft)",
+                                }
+                              : {
+                                  borderColor: "var(--border)",
+                                  background: "var(--surface)",
+                                }
+                          }
+                        >
+                          <p className="text-xs font-semibold text-[var(--fg)]">
+                            {opt.label}
+                          </p>
+                          <p className="mt-1 text-[11px] leading-snug text-[var(--fg-muted)]">
+                            {opt.description}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-4 border-t border-[var(--border)] pt-4">
+                  <div>
+                    <p className="text-sm font-medium text-[var(--fg)]">
+                      Tap vibration
+                    </p>
+                    <p className="text-xs text-[var(--fg-muted)]">
+                      Subtle haptic pulse when tapping tiles on supported
+                      devices.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={tangoSettings.hapticFeedback}
+                    onClick={() =>
+                      updateTangoSettings({
+                        hapticFeedback: !tangoSettings.hapticFeedback,
+                      })
+                    }
+                    className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
+                    style={{
+                      background: tangoSettings.hapticFeedback
+                        ? "var(--accent)"
+                        : "var(--border-strong)",
+                    }}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-[#fcfcfb] transition-transform ${
+                        tangoSettings.hapticFeedback
+                          ? "translate-x-6"
+                          : "translate-x-1"
+                      }`}
+                    />
+                  </button>
                 </div>
               </section>
             </div>

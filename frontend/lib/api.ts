@@ -407,4 +407,4 @@ export async function listReadArchive(
   return request(`/api/reads/archive?limit=${limit}&offset=${offset}`);
 }
 
-export { ApiError };
+export { API_URL, ApiError, getTabSessionToken, request };

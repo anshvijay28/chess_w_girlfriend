@@ -11,6 +11,7 @@ import {
   Moon,
   Settings,
   Sun,
+  SunMoon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -95,6 +96,12 @@ export default function AppShell({
       label: "Chess",
       icon: Crown,
       match: (p: string) => p.startsWith("/chess"),
+    },
+    {
+      href: "/tango",
+      label: "Tango",
+      icon: SunMoon,
+      match: (p: string) => p.startsWith("/tango"),
     },
     {
       href: "/reads",
@@ -242,9 +249,11 @@ export default function AppShell({
                         : "text-[var(--fg-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
                     }`}
                   >
-                    {item.href !== "/hub" && item.href !== "/chess" && (
-                      <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    )}
+                    {item.href !== "/hub" &&
+                      item.href !== "/chess" &&
+                      item.href !== "/tango" && (
+                        <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      )}
                     {item.label}
                   </Link>
                 );

@@ -199,3 +199,149 @@ class SaveReadResponseRequest(BaseModel):
 
 class SelectDailyPickRequest(BaseModel):
     index: int = Field(..., ge=0, le=5)
+
+
+TangoDifficulty = Literal["easy", "medium", "hard"]
+TangoMode = Literal["versus", "solo"]
+TangoStatus = Literal[
+    "waiting", "countdown", "active", "settling", "finished", "abandoned"
+]
+TangoResult = Literal["p1_win", "p2_win", "draw", "solo_complete", "abandoned"]
+TangoTimingSource = Literal["client_verified", "server_clamped"]
+
+
+class TangoEdge(BaseModel):
+    r: int = Field(..., ge=0, le=5)
+    c: int = Field(..., ge=0, le=5)
+    dir: Literal["h", "v"]
+    kind: Literal["=", "x"]
+
+
+class TangoPuzzleMeta(BaseModel):
+    given_count: int
+    eq_count: int
+    x_count: int
+    max_tier_used: int
+    seed: int
+    generator_version: int = 1
+
+
+class TangoPuzzle(BaseModel):
+    size: Literal[6] = 6
+    difficulty: TangoDifficulty
+    givens: str = Field(..., min_length=36, max_length=36, pattern="^[SM.]{36}$")
+    edges: list[TangoEdge]
+    meta: TangoPuzzleMeta
+
+
+class TangoTimeResponse(BaseModel):
+    server_now_ms: int
+
+
+class CreateTangoMatchRequest(BaseModel):
+    mode: TangoMode = "versus"
+    difficulty: TangoDifficulty = "medium"
+    title: str | None = Field(default=None, max_length=80)
+
+
+class TangoReadyRequest(BaseModel):
+    ready: bool
+
+
+class TangoProgressRequest(BaseModel):
+    filled_count: int = Field(..., ge=0, le=36)
+
+
+class TangoSubmitRequest(BaseModel):
+    grid: str = Field(..., min_length=36, max_length=36, pattern="^[SM]{36}$")
+    client_elapsed_ms: int | None = Field(default=None, ge=0)
+
+
+class TangoRematchResponse(BaseModel):
+    rematch_session_id: str
+
+
+class TangoPlayerState(BaseModel):
+    player: PlayerPublic
+    ready: bool = False
+    online: bool = False
+    filled_count: int = 0
+    finished: bool = False
+    forfeited: bool = False
+    elapsed_ms: int | None = None
+    timing_source: TangoTimingSource | None = None
+
+
+class TangoMatchState(BaseModel):
+    session_id: str
+    title: str | None = None
+    mode: TangoMode
+    difficulty: TangoDifficulty
+    status: TangoStatus
+    version: int
+    server_now_ms: int
+    starts_at_ms: int | None = None
+    settle_at_ms: int | None = None
+    your_board_fetched_at_ms: int | None = None
+    you: TangoPlayerState
+    opponent: TangoPlayerState | None = None
+    winner_id: str | None = None
+    result: TangoResult | None = None
+    margin_ms: int | None = None
+    rematch_session_id: str | None = None
+
+
+class TangoMatchDetail(TangoMatchState):
+    puzzle: TangoPuzzle | None = None
+    solution: str | None = None
+
+
+class TangoRevealResponse(BaseModel):
+    revealed: bool
+    retry_after_ms: int | None = None
+    server_now_ms: int
+    board_fetched_at_ms: int | None = None
+    puzzle: TangoPuzzle | None = None
+    match: TangoMatchState
+
+
+class TangoMatchSummary(BaseModel):
+    session_id: str
+    title: str | None = None
+    mode: TangoMode
+    difficulty: TangoDifficulty
+    status: TangoStatus
+    created_at: str
+    finished_at: str | None = None
+    winner_id: str | None = None
+    winner_slug: str | None = None
+    result: TangoResult | None = None
+    margin_ms: int | None = None
+    p1_slug: str
+    p1_name: str
+    p1_elapsed_ms: int | None = None
+    p2_slug: str | None = None
+    p2_name: str | None = None
+    p2_elapsed_ms: int | None = None
+
+
+class TangoPlayerStats(BaseModel):
+    player: PlayerPublic
+    wins: int
+    losses: int
+    draws: int
+    current_streak: int
+    best_streak: int
+    best_time_ms: int | None = None
+    avg_time_ms: int | None = None
+    total_solves: int = 0
+
+
+class TangoHeadToHeadStats(BaseModel):
+    players: list[TangoPlayerStats]
+    total_matches: int
+    draws: int
+    fastest_time_ms: int | None = None
+    fastest_player_slug: str | None = None
+    active_match_id: str | None = None
+    active_match_status: TangoStatus | None = None

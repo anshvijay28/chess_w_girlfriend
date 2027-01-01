@@ -14,6 +14,7 @@ from routes import chess as chess_routes
 from routes import dev_notes as dev_notes_routes
 from routes import reads as reads_routes
 from routes import stats as stats_routes
+from routes import tango as tango_routes
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["ETag"],
 )
 
 app.include_router(auth_routes.router)
@@ -38,6 +40,7 @@ app.include_router(chess_routes.router)
 app.include_router(stats_routes.router)
 app.include_router(dev_notes_routes.router)
 app.include_router(reads_routes.router)
+app.include_router(tango_routes.router)
 
 
 @app.get("/api/health")
