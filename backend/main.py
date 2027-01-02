@@ -15,6 +15,7 @@ from routes import dev_notes as dev_notes_routes
 from routes import reads as reads_routes
 from routes import stats as stats_routes
 from routes import tango as tango_routes
+from routes import wishlist as wishlist_routes
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +42,7 @@ app.include_router(stats_routes.router)
 app.include_router(dev_notes_routes.router)
 app.include_router(reads_routes.router)
 app.include_router(tango_routes.router)
+app.include_router(wishlist_routes.router)
 
 
 @app.get("/api/health")

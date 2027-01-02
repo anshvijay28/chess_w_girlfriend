@@ -482,6 +482,10 @@ def undo_move(session_id: str, player_slug: str) -> dict[str, Any]:
     if not player:
         raise ValueError("Unknown player")
 
+    last_move = moves[-1]
+    if last_move["player_id"] != player["id"]:
+        raise PermissionError("You can only take back your own last move.")
+
     sans = [m["san"] for m in moves]
     starting_fen = game.get("starting_fen") or STARTING_FEN
     is_chess960 = bool(game.get("is_chess960"))
@@ -492,7 +496,6 @@ def undo_move(session_id: str, player_slug: str) -> dict[str, Any]:
         is_chess960=is_chess960,
     )
     supabase = get_supabase_client()
-    last_move = moves[-1]
 
     now_dt = datetime.now(timezone.utc)
     now = now_dt.isoformat()

@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   Crown,
+  Gift,
   RotateCcw,
   SunMoon,
   Zap,
@@ -373,40 +374,77 @@ export default function HubPage() {
 
               <Link
                 href="/reads"
-                className="surface-card group flex flex-col justify-between gap-5 p-6 transition-colors hover:border-[var(--border-strong)] sm:flex-row sm:items-center lg:col-span-12"
+                className="surface-card group flex flex-col justify-between p-6 transition-colors hover:border-[var(--border-strong)] lg:col-span-6"
               >
-                <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-fg)]">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-fg)]">
                     <BookOpen className="h-5 w-5" strokeWidth={1.75} />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-[var(--fg)]">
-                      Daily Read
-                    </h3>
-                    <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-[var(--fg-muted)]">
-                      One curated essay per day with discussion prompts, shared
-                      reading streak, and archive.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
-                  <div className="flex flex-wrap gap-2">
-                    {["Daily pick", "Discussion prompts", "Archive"].map(
-                      (tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)]"
-                        >
-                          {tag}
-                        </span>
-                      )
-                    )}
                   </div>
                   <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--accent)] transition-transform group-hover:translate-x-0.5">
                     Read
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </span>
+                </div>
+
+                <div className="mt-5">
+                  <h3 className="text-lg font-semibold text-[var(--fg)]">
+                    Daily Read
+                  </h3>
+                  <p className="mt-1.5 max-w-[54ch] text-sm leading-relaxed text-[var(--fg-muted)]">
+                    One curated essay per day with discussion prompts, shared
+                    reading streak, and archive.
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {["Daily pick", "Discussion prompts", "Archive"].map(
+                    (tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)]"
+                      >
+                        {tag}
+                      </span>
+                    )
+                  )}
+                </div>
+              </Link>
+
+              <Link
+                href="/wishlist"
+                className="surface-card group flex flex-col justify-between p-6 transition-colors hover:border-[var(--border-strong)] lg:col-span-6"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-fg)]">
+                    <Gift className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--accent)] transition-transform group-hover:translate-x-0.5">
+                    Open
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                  </span>
+                </div>
+
+                <div className="mt-5">
+                  <h3 className="text-lg font-semibold text-[var(--fg)]">
+                    Wishlist
+                  </h3>
+                  <p className="mt-1.5 max-w-[54ch] text-sm leading-relaxed text-[var(--fg-muted)]">
+                    Keep your own gift list updated and view each other&apos;s
+                    lists with private purchased tracking.
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {["My list", "Partner list", "Links and notes", "No spoilers"].map(
+                    (tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)]"
+                      >
+                        {tag}
+                      </span>
+                    )
+                  )}
                 </div>
               </Link>
             </div>

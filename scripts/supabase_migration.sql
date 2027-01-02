@@ -1010,4 +1010,26 @@ BEGIN
 END;
 $$;
 
+-- ============================================================================
+-- Shared Wishlists (Ansh & Anisha)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS wishlist_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_slug text NOT NULL CHECK (owner_slug IN ('ansh', 'anisha')),
+  title text NOT NULL,
+  url text,
+  price text,
+  notes text,
+  priority text NOT NULL DEFAULT 'medium' CHECK (priority IN ('high', 'medium', 'low')),
+  purchased boolean NOT NULL DEFAULT false,
+  purchased_at timestamptz,
+  received boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_wishlist_items_owner_received_created
+  ON wishlist_items (owner_slug, received, created_at DESC);
+
 NOTIFY pgrst, 'reload schema';

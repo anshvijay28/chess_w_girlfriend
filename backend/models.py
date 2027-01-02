@@ -345,3 +345,55 @@ class TangoHeadToHeadStats(BaseModel):
     fastest_player_slug: str | None = None
     active_match_id: str | None = None
     active_match_status: TangoStatus | None = None
+
+
+# ---------------------------------------------------------------------------
+# Shared Wishlist Models
+# ---------------------------------------------------------------------------
+
+WishlistPriority = Literal["high", "medium", "low"]
+
+
+class WishlistItem(BaseModel):
+    id: str
+    owner_slug: Literal["ansh", "anisha"]
+    title: str
+    url: str | None = None
+    price: str | None = None
+    notes: str | None = None
+    priority: WishlistPriority = "medium"
+    received: bool = False
+    purchased: bool | None = None
+    purchased_at: str | None = None
+    created_at: str
+    updated_at: str
+
+
+class WishlistOverview(BaseModel):
+    mine: list[WishlistItem]
+    partner: list[WishlistItem]
+    my_slug: Literal["ansh", "anisha"]
+    my_name: str
+    partner_slug: Literal["ansh", "anisha"]
+    partner_name: str
+
+
+class CreateWishlistItemRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=160)
+    url: str | None = Field(default=None, max_length=1000)
+    price: str | None = Field(default=None, max_length=40)
+    notes: str | None = Field(default=None, max_length=600)
+    priority: WishlistPriority = "medium"
+
+
+class UpdateWishlistItemRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    url: str | None = Field(default=None, max_length=1000)
+    price: str | None = Field(default=None, max_length=40)
+    notes: str | None = Field(default=None, max_length=600)
+    priority: WishlistPriority | None = None
+    received: bool | None = None
+
+
+class SetWishlistPurchasedRequest(BaseModel):
+    purchased: bool

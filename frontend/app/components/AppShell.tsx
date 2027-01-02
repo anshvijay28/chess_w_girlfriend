@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Code2,
   Crown,
+  Gift,
   Home,
   LogOut,
   MessageSquareHeart,
@@ -108,6 +109,12 @@ export default function AppShell({
       label: "Daily Read",
       icon: BookOpen,
       match: (p: string) => p.startsWith("/reads"),
+    },
+    {
+      href: "/wishlist",
+      label: "Wishlist",
+      icon: Gift,
+      match: (p: string) => p.startsWith("/wishlist"),
     },
     {
       href: "/settings",
@@ -251,7 +258,8 @@ export default function AppShell({
                   >
                     {item.href !== "/hub" &&
                       item.href !== "/chess" &&
-                      item.href !== "/tango" && (
+                      item.href !== "/tango" &&
+                      item.href !== "/wishlist" && (
                         <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
                       )}
                     {item.label}

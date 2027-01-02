@@ -114,6 +114,8 @@ def undo_move(session_id: str, player_slug: str = Depends(get_current_player_slu
     try:
         game = chess_service.undo_move(session_id, player_slug)
         return ChessGameDetail(**game)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

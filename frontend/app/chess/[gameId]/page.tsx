@@ -353,6 +353,23 @@ export default function ChessGamePage() {
   const bottomPlayer =
     game && (bottomColor === "w" ? game.white_player : game.black_player);
 
+  const myPlayerId =
+    game?.your_color === "w"
+      ? game.white_player.id
+      : game?.your_color === "b"
+        ? game.black_player.id
+        : null;
+  const lastMove =
+    game && game.moves.length > 0 ? game.moves[game.moves.length - 1] : null;
+  const canTakeBack = Boolean(
+    game &&
+      !game.is_game_over &&
+      myPlayerId &&
+      lastMove &&
+      lastMove.player_id === myPlayerId &&
+      !game.is_your_turn
+  );
+
   return (
     <AuthGuard>
       <AppShell title="Chess" compact>
@@ -659,11 +676,11 @@ export default function ChessGamePage() {
                   <button
                     type="button"
                     className="btn-secondary text-xs"
-                    disabled={
-                      isUndoing ||
-                      isMoving ||
-                      game.is_game_over ||
-                      game.move_count === 0
+                    disabled={isUndoing || isMoving || !canTakeBack}
+                    title={
+                      canTakeBack
+                        ? "Take back your last move"
+                        : "You can only take back your own last move"
                     }
                     onClick={() => void handleUndo()}
                   >
